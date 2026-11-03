@@ -73,6 +73,9 @@
   /* FILTER TABS */
   .filter-tabs { display: flex; gap: 6px; background: #101010; padding: 6px; border-radius: 12px; margin-bottom: 16px; overflow-x: auto; }
   .filter-tabs::-webkit-scrollbar { display: none; }
+  .participation-toolbar { display: flex; align-items: flex-start; gap: 10px; }
+  .participation-toolbar .filter-tabs { flex: 1; min-width: 0; }
+  .btn-delete-all { flex: 0 0 auto; margin-bottom: 16px; padding: 8px 12px; font-size: 12px; }
   .filter-tab { background: transparent; border: none; color: #8a8aa0; padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s; }
   .filter-tab:hover { color: #d0d0e0; }
   .filter-tab.active { background: #202020; color: #fff; }
@@ -98,12 +101,14 @@
   .tag.perdido { background: rgba(160,160,192,0.15); color: #a0a0c0; }
 
   /* ACTION BUTTONS (dentro de card) */
-  .card-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .card-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
   .btn-win { flex: 1; height: 42px; border-radius: 10px; background: rgba(34,197,94,0.15); border: 1px solid rgba(34,197,94,0.4); color: #4ade80; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.15s; }
   .btn-win:hover { background: rgba(34,197,94,0.25); }
   .btn-lose { flex: 1; height: 42px; border-radius: 10px; background: rgba(220,38,38,0.12); border: 1px solid rgba(220,38,38,0.35); color: #f87171; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.15s; }
   .btn-lose:hover { background: rgba(220,38,38,0.22); }
   .btn-win:disabled, .btn-lose:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-delete-item { flex: 0 0 36px; width: 36px; height: 36px; margin-left: auto; padding: 0; justify-content: center; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
   /* EMPTY / LOADING */
   .empty-state { padding: 60px 20px; text-align: center; color: #6a6a85; font-size: 14px; }
@@ -245,7 +250,7 @@
   /* ---------- DATA ---------- */
   async function cargarParticipaciones() {
     let query = sb.from("yape_participaciones")
-      .select("id, usuario_id, estado, revisado_en, creado_en")
+      .select("id, usuario_id, numero_yape, estado, revisado_en, creado_en")
       .order("creado_en", { ascending: false })
       .limit(200);
 
@@ -327,11 +332,16 @@
           <div class="stat-card"><div class="icon-wrap"><span class="label">Perdidos</span><i class="fas fa-times-circle" style="color:#a0a0c0"></i></div><span class="value" style="color:#a0a0c0;">${stats.lost}</span></div>
         </div>
 
+        <div class="participation-toolbar">
         <div class="filter-tabs" id="filterTabs">
+          <button class="filter-tab" data-filtro="all">Todos <span class="count">${counts.all}</span></button>
           <button class="filter-tab" data-filtro="pendiente">Pendientes <span class="count">${counts.pendiente}</span></button>
           <button class="filter-tab" data-filtro="ganado">Ganados <span class="count">${counts.ganado}</span></button>
           <button class="filter-tab" data-filtro="perdido">Perdidos <span class="count">${counts.perdido}</span></button>
-          <button class="filter-tab" data-filtro="all">Todos <span class="count">${counts.all}</span></button>
+        </div>
+        <button class="btn btn-danger btn-delete-all" id="btnDeleteAll" ${counts.all === 0 ? "disabled" : ""} title="Borrar todas las participaciones">
+          <i class="fas fa-trash-alt"></i> Borrar todos
+        </button>
         </div>
 
         <div id="lista" class="user-list">
@@ -353,6 +363,7 @@
         toast('Actualizando...', 'info');
         renderParticipaciones();
       };
+      document.getElementById('btnDeleteAll').onclick = eliminarTodasParticipaciones;
 
       await cargarYRenderLista();
     } catch (err) {
@@ -390,6 +401,7 @@
       const nombre  = p.perfil.full_name || p.perfil.email || "Usuario";
       const inicial = (nombre[0] || "?").toUpperCase();
       const st      = p.estado;
+      const contacto = p.perfil.email || p.perfil.phone || "sin contacto";
 
       let badge = "";
       if (st === "pendiente") badge = `<span class="tag pendiente">Pendiente</span>`;
@@ -399,12 +411,24 @@
       const botones = st === "pendiente" ? `
         <div class="card-actions">
           <button class="btn-win" data-id="${p.id}" data-accion="ganado">
-            <i class="fas fa-check"></i> GANÓ 4 BS
+            <i class="fas fa-check"></i> MARCAR GANADOR
           </button>
           <button class="btn-lose" data-id="${p.id}" data-accion="perdido">
             <i class="fas fa-times"></i> PERDIÓ
           </button>
-        </div>` : "";
+          <button class="btn btn-danger btn-sm btn-delete-item" data-eliminar-id="${p.id}" aria-label="Borrar participación" title="Borrar participación">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+        </div>` : `
+        <div class="card-actions">
+          ${st === "ganado" ? `
+          <button class="btn-win" data-id="${p.id}" data-accion="acreditar">
+            <i class="fas fa-coins"></i> ACREDITAR / AJUSTAR PREMIO
+          </button>` : ""}
+          <button class="btn btn-danger btn-sm btn-delete-item" data-eliminar-id="${p.id}" aria-label="Borrar participación" title="Borrar participación">
+            <i class="fas fa-trash-alt"></i>
+          </button>
+        </div>`;
 
       return `
         <div class="user-card">
@@ -415,7 +439,8 @@
                 <div class="user-name">${escapeHtml(nombre)}</div>
                 ${badge}
               </div>
-              <div class="user-contact">${escapeHtml(p.perfil.email || p.perfil.phone || "sin contacto")}</div>
+              <div class="user-contact">${escapeHtml(contacto)}</div>
+              <div class="user-contact">Número Yape: ${escapeHtml(p.numero_yape || "No registrado")}</div>
               <div class="user-meta">
                 📅 ${fmtFecha(p.creado_en)}
                 ${p.revisado_en ? ` · ✅ Revisado ${fmtFecha(p.revisado_en)}` : ""}
@@ -429,12 +454,89 @@
     cont.querySelectorAll("button[data-accion]").forEach(b => {
       b.addEventListener("click", () => cambiarEstado(b.dataset.id, b.dataset.accion, b));
     });
+    cont.querySelectorAll("button[data-eliminar-id]").forEach(b => {
+      b.addEventListener("click", () => eliminarParticipacion(b.dataset.eliminarId, b));
+    });
+  }
+
+  async function eliminarParticipacion(id, boton) {
+    const participacion = cache.find(p => p.id === id);
+    if (!participacion) {
+      toast("No se encontró la participación. Actualiza la lista e inténtalo otra vez.", "error");
+      return;
+    }
+
+    const nombre = participacion.perfil.full_name || participacion.perfil.email || "este usuario";
+    if (!confirm(`¿Borrar la participación de ${nombre} (Yape: ${participacion.numero_yape || "no registrado"})? Esta acción no se puede deshacer.`)) return;
+
+    boton.disabled = true;
+    try {
+      const { data, error } = await sb.from("yape_participaciones")
+        .delete()
+        .eq("id", id)
+        .select("id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("No se eliminó el registro. Puede que ya haya sido borrado o no tengas permiso.");
+
+      await renderParticipaciones();
+      toast("Participación borrada.", "success");
+    } catch (err) {
+      console.error("Error borrando participación:", err);
+      toast("Error al borrar: " + err.message, "error");
+      boton.disabled = false;
+    }
+  }
+
+  async function eliminarTodasParticipaciones() {
+    const boton = document.getElementById("btnDeleteAll");
+    if (!boton) return;
+
+    if (!confirm("¿Borrar todas las participaciones registradas? Esta acción no se puede deshacer.")) return;
+
+    boton.disabled = true;
+    try {
+      const { count, error } = await sb.from("yape_participaciones")
+        .delete({ count: "exact" })
+        .not("id", "is", null);
+      if (error) throw error;
+
+      filtroActual = "all";
+      await renderParticipaciones();
+      toast(`Se borraron ${count ?? "todas las"} participaciones.`, "success");
+    } catch (err) {
+      console.error("Error borrando todas las participaciones:", err);
+      toast("Error al borrar participaciones: " + err.message, "error");
+      boton.disabled = false;
+    }
   }
 
   async function cambiarEstado(id, accion, boton) {
+    const participacion = cache.find(p => p.id === id);
+    if (!participacion) {
+      toast("No se encontró la participación. Actualiza la lista e inténtalo otra vez.", "error");
+      return;
+    }
+
+    let montoPremio = null;
+    const esAcreditacion = accion === "ganado" || accion === "acreditar";
+    if (esAcreditacion) {
+      const respuesta = prompt("Monto del premio en Bs:", "4");
+      if (respuesta === null) return;
+      montoPremio = Number(respuesta.trim().replace(",", "."));
+      if (!Number.isFinite(montoPremio) || montoPremio <= 0) {
+        toast("Ingresa un monto válido mayor que cero.", "error");
+        return;
+      }
+      montoPremio = Math.round(montoPremio * 100) / 100;
+      if (!Number.isFinite(montoPremio) || montoPremio <= 0) {
+        toast("El monto ingresado no se puede acreditar.", "error");
+        return;
+      }
+    }
+
     const ok = confirm(
-      accion === "ganado"
-        ? "¿Confirmar que GANÓ? Se le hará un depósito de 4 Bs (automático por trigger)."
+      esAcreditacion
+        ? `¿Confirmar que GANÓ? Se acreditarán Bs ${montoPremio.toFixed(2)}.`
         : "¿Confirmar que PERDIÓ? No se le dará nada."
     );
     if (!ok) return;
@@ -442,30 +544,98 @@
     boton.disabled = true;
     boton.style.opacity = "0.5";
 
-    const { error } = await sb.from("yape_participaciones")
-      .update({ estado: accion })
-      .eq("id", id);
+    if (accion === "pendiente" || accion === "perdido" || accion === "ganado") {
+      const cambios = accion === "ganado"
+        ? { estado: accion, monto_premio: montoPremio }
+        : { estado: accion };
+      const { data: actualizada, error } = await sb.from("yape_participaciones")
+        .update(cambios)
+        .eq("id", id)
+        .eq("estado", "pendiente")
+        .select("id");
 
-    if (error) {
-      toast("Error: " + error.message, "error");
-      boton.disabled = false;
-      boton.style.opacity = "1";
-      return;
-    }
-
-    if (accion === "ganado") {
-      const { error: errTx } = await sb.from("transacciones")
-        .update({ tipo: "deposito" })
-        .eq("tipo", "recarga")
-        .eq("descripcion", "YAPE PROMO - GANASTE 4 BS");
-
-      if (errTx) {
-        console.error("Error actualizando transacciones:", errTx);
-        toast("⚠️ Participación marcada, pero falló actualizar transacción", "error");
+      if (error) {
+        toast("Error: " + error.message, "error");
+        boton.disabled = false;
+        boton.style.opacity = "1";
+        return;
+      }
+      if (!actualizada?.length) {
+        toast("Esta participación ya fue revisada. Actualiza la lista.", "error");
+        await cargarYRenderLista();
+        return;
       }
     }
 
-    toast(accion === "ganado" ? "✅ Depósito de 4 Bs acreditado" : "❌ Marcado como perdido", "success");
+    if (accion === "acreditar") {
+      try {
+        const descripcion = `YAPE PROMO - GANASTE ${montoPremio} BS`;
+        let { data: transaccion, error: lookupError } = await sb.from("transacciones")
+          .select("id")
+          .eq("usuario_id", participacion.usuario_id)
+          .contains("metadata", { yape_participacion_id: id })
+          .maybeSingle();
+        if (lookupError) throw lookupError;
+
+        let transaccionLegacy = null;
+        if (participacion.revisado_en) {
+          const revisado = new Date(participacion.revisado_en).getTime();
+          const desde = new Date(revisado - 5000).toISOString();
+          const hasta = new Date(revisado + 5000).toISOString();
+          const { data, error: legacyLookupError } = await sb.from("transacciones")
+            .select("id")
+            .eq("usuario_id", participacion.usuario_id)
+            .eq("tipo", "deposito")
+            .eq("descripcion", "YAPE PROMO - GANASTE 4 BS")
+            .contains("metadata", { origen: "yape_promo" })
+            .gte("creado_en", desde)
+            .lte("creado_en", hasta)
+            .limit(1)
+            .maybeSingle();
+          if (legacyLookupError) throw legacyLookupError;
+          transaccionLegacy = data;
+        }
+
+        if (transaccion && transaccionLegacy && transaccion.id !== transaccionLegacy.id) {
+          const { error } = await sb.from("transacciones")
+            .delete()
+            .eq("id", transaccionLegacy.id);
+          if (error) throw error;
+        }
+
+        if (!transaccion) transaccion = transaccionLegacy;
+        if (transaccion) {
+          const { error } = await sb.from("transacciones")
+            .update({
+              monto: montoPremio,
+              descripcion,
+              tipo: "deposito",
+              estado: "completado",
+              metadata: { yape_participacion_id: id, admin_action: true, reward: true }
+            })
+            .eq("id", transaccion.id);
+          if (error) throw error;
+        } else {
+          const { error } = await sb.from("transacciones").insert([{
+            usuario_id: participacion.usuario_id,
+            monto: montoPremio,
+            tipo: "deposito",
+            estado: "completado",
+            descripcion,
+            metadata: { yape_participacion_id: id, admin_action: true, reward: true }
+          }]);
+          if (error) throw error;
+        }
+      } catch (error) {
+        console.error("Error acreditando premio Yape:", error);
+        toast("No se pudo acreditar el premio: " + error.message, "error");
+        await cargarYRenderLista();
+        return;
+      }
+    }
+
+    if (accion === "perdido") toast("❌ Marcado como perdido", "success");
+    else if (accion === "ganado" || accion === "acreditar") toast(`✅ Premio de Bs ${montoPremio.toFixed(2)} acreditado`, "success");
 
     await cargarYRenderLista();
     const stats = await cargarStats();

@@ -241,6 +241,7 @@ const SCHEMA = {
       { key: 'name', label: 'Nombre', type: 'text', required: true },
       { key: 'description', label: 'Descripción', type: 'textarea', full: true },
       { key: 'image_url', label: 'URL de Imagen', type: 'text', full: true },
+      { key: 'imagen_ajuste', label: 'Ajustar imagen', type: 'select', default: 'cover', options: ['cover', 'contain', 'fill'], optionLabels: { cover: 'Recortar para llenar', contain: 'Acomodar imagen completa', fill: 'Estirar' } },
       { key: 'speed_mbps', label: 'Velocidad (Mbps)', type: 'number', required: true },
       { key: 'price', label: 'Precio (Bs)', type: 'number', step: '0.01', required: true },
       { key: 'installation_fee', label: 'Instalación (Bs)', type: 'number', step: '0.01' },
@@ -765,14 +766,18 @@ function openCrudModal(tableKey, row) {
   let html = '<div class="fields-grid">';
 
   fields.forEach(col => {
-    if (col.type === 'readonly') return;
-    const val = row ? row[col.key] : '';
+    if (col.type === 'readonly' || col.hidden) return;
+    const val = row ? row[col.key] : (col.default ?? '');
     const full = col.full || col.type === 'textarea' ? ' field-full' : '';
 
     if (col.type === 'textarea') {
       let textVal = val;
       if (col.key === 'features' && Array.isArray(val)) textVal = val.join('\n');
       html += `<div class="field${full}"><label>${col.label}</label><textarea data-key="${col.key}" ${col.required ? 'required' : ''}>${escapeHtml(textVal || '')}</textarea></div>`;
+    } else if (col.type === 'select') {
+      html += `<div class="field${full}"><label>${col.label}</label><select data-key="${col.key}" ${col.required ? 'required' : ''}>
+        ${col.options.map(o => `<option value="${o}" ${val === o ? 'selected' : ''}>${col.optionLabels?.[o] || o}</option>`).join('')}
+      </select></div>`;
     } else if (col.type === 'select-fk') {
       const cache = col.fk === 'categories' ? categoriesCache : [];
       html += `<div class="field${full}"><label>${col.label}</label>
@@ -789,9 +794,26 @@ function openCrudModal(tableKey, row) {
       html += `<div class="field${full}"><label>${col.label}</label><input type="${inputType}" data-key="${col.key}" value="${escapeHtml(val ?? '')}" ${col.required ? 'required' : ''} ${step} ${ph}></div>`;
     }
   });
+  if (tableKey === 'packages') {
+    const imageUrl = row?.image_url || '';
+    const imageFit = ['cover', 'contain', 'fill'].includes(row?.imagen_ajuste) ? row.imagen_ajuste : 'cover';
+    html += `<div class="field field-full"><label>Vista previa</label><div style="width:100%;max-width:320px;height:180px;border:1px solid #232334;border-radius:10px;overflow:hidden;background:#0b0b12;"><img id="internet-image-preview" alt="Vista previa del plan" src="${escapeHtml(imageUrl)}" style="width:100%;height:100%;object-fit:${imageFit};"></div></div>`;
+  }
   html += '</div>';
 
   document.getElementById('modalBody').innerHTML = html;
+  if (tableKey === 'packages') {
+    const modalBody = document.getElementById('modalBody');
+    const updatePreview = () => {
+      const image = modalBody.querySelector('#internet-image-preview');
+      const url = modalBody.querySelector('[data-key="image_url"]')?.value.trim() || '';
+      const fit = modalBody.querySelector('[data-key="imagen_ajuste"]')?.value || 'cover';
+      image.src = url;
+      image.style.objectFit = ['cover', 'contain', 'fill'].includes(fit) ? fit : 'cover';
+    };
+    modalBody.oninput = updatePreview;
+    modalBody.onchange = updatePreview;
+  }
   document.getElementById('modalFooter').innerHTML = `<button class="btn" id="modalCancel">Cancelar</button><button class="btn btn-primary" id="modalSave"><i class="fas fa-save"></i> Guardar</button>`;
   document.getElementById('modalCancel').onclick = () => closeModal('modalOverlay');
   document.getElementById('modalSave').onclick = saveRecord;

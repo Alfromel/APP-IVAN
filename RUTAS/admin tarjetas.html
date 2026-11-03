@@ -263,7 +263,6 @@
         <span class="badge" id="connStatus"><i class="fas fa-circle" style="color:#fbbf24;font-size:8px;"></i>Conectando...</span>
       </div>
     </div>
-
     <div class="content" id="page-content">
 
       <!-- TABS -->
@@ -367,6 +366,17 @@
                 <input type="url" id="prodImagen" placeholder="https://ejemplo.com/imagen.jpg" required>
                 <span class="error-msg">Ingresa una URL válida (http o https)</span>
               </div>
+              <div class="field">
+                <label for="prodImagenAjuste">Ajustar imagen</label>
+                <select id="prodImagenAjuste">
+                  <option value="cover">Recortar para llenar</option>
+                  <option value="contain">Acomodar imagen completa</option>
+                  <option value="fill">Estirar</option>
+                </select>
+              </div>
+              <div style="width:100%;max-width:320px;height:180px;border:1px solid #232334;border-radius:10px;overflow:hidden;background:#0b0b12;">
+                <img id="prodImagenPreview" alt="Vista previa del producto" style="width:100%;height:100%;object-fit:cover;">
+              </div>
 
               <div class="field-row">
                 <div class="field" id="field-precio">
@@ -374,6 +384,13 @@
                   <input type="number" step="0.01" min="0" id="prodPrecio" placeholder="50.00" required>
                   <span class="error-msg">Ingresa un precio válido</span>
                 </div>
+                <div class="field" id="field-orden">
+                  <label for="prodOrden">Orden *</label>
+                  <input type="number" step="1" min="1" id="prodOrden" placeholder="1" required>
+                  <span class="error-msg">Ingresa un número de orden válido</span>
+                </div>
+              </div>
+              <div class="field-row">
                 <div class="field">
                   <label for="prodDesc">Descripción (opcional)</label>
                   <input type="text" id="prodDesc" placeholder="Breve descripción">
@@ -476,16 +493,32 @@
         <input type="url" id="masivoImagen" placeholder="https://ejemplo.com/imagen.jpg">
         <span class="error-msg">Ingresa una URL válida (http o https)</span>
       </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label for="masivoImagenAjuste">Ajustar imagen</label>
+        <select id="masivoImagenAjuste">
+          <option value="cover">Recortar para llenar</option>
+          <option value="contain">Acomodar imagen completa</option>
+          <option value="fill">Estirar</option>
+        </select>
+      </div>
+      <div style="width:100%;max-width:320px;height:180px;margin-bottom:12px;border:1px solid #232334;border-radius:10px;overflow:hidden;background:#0b0b12;">
+        <img id="masivoImagenPreview" alt="Vista previa del producto" style="width:100%;height:100%;object-fit:cover;">
+      </div>
       <div class="field-row" style="margin-bottom:12px;">
         <div class="field" id="field-masivo-precio">
           <label for="masivoPrecio">Precio (Bs) *</label>
           <input type="number" step="0.01" min="0" id="masivoPrecio" placeholder="50.00">
           <span class="error-msg">Ingresa un precio válido</span>
         </div>
-        <div class="field">
-          <label for="masivoDesc">Descripción (opcional)</label>
-          <input type="text" id="masivoDesc" placeholder="Breve descripción">
+        <div class="field" id="field-masivo-orden">
+          <label for="masivoOrden">Orden *</label>
+          <input type="number" step="1" min="1" id="masivoOrden" placeholder="1">
+          <span class="error-msg">Ingresa un número de orden válido</span>
         </div>
+      </div>
+      <div class="field" style="margin-bottom:12px;">
+        <label for="masivoDesc">Descripción (opcional)</label>
+        <input type="text" id="masivoDesc" placeholder="Breve descripción">
       </div>
       <div class="field" id="field-masivo-creds">
         <label for="masivoCreds">Credenciales (separadas por coma) *</label>
@@ -618,7 +651,9 @@ async function loadProds() {
   $('prodListFull').innerHTML = loading;
   if ($('prodNameList')) $('prodNameList').innerHTML = loading;
   try {
-    const { data, error } = await supabaseClient.from(TABLA_PROD).select('*').order('creado_en', { ascending: false });
+    const { data, error } = await supabaseClient.from(TABLA_PROD).select('*')
+      .order('orden', { ascending: true })
+      .order('creado_en', { ascending: true });
     if (error) throw error;
     prods = data || [];
     applyFilters();
@@ -641,7 +676,7 @@ function updateCounters() {
 
 function groupProds(list) {
   const map = new Map();
-  list.forEach(p => {
+  list.slice().sort((a, b) => Number(a.orden) - Number(b.orden)).forEach(p => {
     const key = [p.categoria_id || '', (p.nombre || '').trim().toLowerCase(), p.precio].join('|');
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(p);
@@ -727,11 +762,12 @@ function renderProds() {
     const isEditing = g.some(p => String(editingId) === String(p.id));
     const disp = g.filter(p => p.estado === 'disponible').length;
     const comp = g.filter(p => p.estado === 'comprado').length;
-    const visibles = g.slice().reverse();
+    const visibles = g.slice().sort((a, b) => Number(a.orden) - Number(b.orden));
 
     return `
       <div class="prod-card" style="${isEditing ? 'border-color:#a855f7;' : ''}">
         <img src="${escapeHtml(first.imagen_url || '')}" alt=""
+          style="object-fit:${['cover','contain','fill'].includes(first.imagen_ajuste)?first.imagen_ajuste:'cover'}"
           onerror="this.onerror=null; this.src='${fallback}';">
         <div class="prod-body">
           <div style="display:flex;justify-content:space-between;align-items:start;gap:6px;">
@@ -757,7 +793,7 @@ function renderProds() {
             `).join('')}
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
-            <button class="btn btn-sm btn-success" data-add="${escapeHtml(first.nombre)}" data-cat="${escapeHtml(first.categoria_id)}" data-img="${escapeHtml(first.imagen_url)}" data-price="${escapeHtml(first.precio)}" data-desc="${escapeHtml(first.descripcion || '')}" style="justify-content:center;font-size:10.5px;"><i class="fas fa-plus"></i> Credenciales</button>
+            <button class="btn btn-sm btn-success" data-add="${escapeHtml(first.nombre)}" data-cat="${escapeHtml(first.categoria_id)}" data-img="${escapeHtml(first.imagen_url)}" data-fit="${escapeHtml(first.imagen_ajuste || 'cover')}" data-price="${escapeHtml(first.precio)}" data-desc="${escapeHtml(first.descripcion || '')}" style="justify-content:center;font-size:10.5px;"><i class="fas fa-plus"></i> Credenciales</button>
             <button class="btn btn-sm" data-edit-group="${escapeHtml(first.nombre)}" data-cat="${escapeHtml(first.categoria_id)}" data-img="${escapeHtml(first.imagen_url)}" data-price="${escapeHtml(first.precio)}" data-desc="${escapeHtml(first.descripcion || '')}" style="justify-content:center;font-size:10.5px;" title="Editar producto"><i class="fas fa-pen"></i> Editar</button>
             <button class="btn btn-sm btn-danger" data-del-group="${escapeHtml(first.nombre)}" data-del-cat="${escapeHtml(first.categoria_id)}" data-del-price="${escapeHtml(first.precio)}" style="grid-column:1/-1;justify-content:center;font-size:10.5px;" title="Eliminar producto completo"><i class="fas fa-trash"></i> Eliminar producto</button>
           </div>
@@ -782,8 +818,18 @@ function renderProds() {
       $('masivoCategoria').value = b.dataset.cat || '';
       $('masivoNombre').value = b.dataset.add || '';
       $('masivoImagen').value = b.dataset.img || '';
+      $('masivoImagenAjuste').value = b.dataset.fit || 'cover';
+      updateCardImagePreview('masivo');
       $('masivoPrecio').value = b.dataset.price || '';
       $('masivoDesc').value = b.dataset.desc || '';
+      const items = prods.filter(p =>
+        (p.nombre || '').trim().toLowerCase() === (b.dataset.add || '').trim().toLowerCase() &&
+        String(p.categoria_id || '') === String(b.dataset.cat || '') &&
+        Number(p.precio) === Number(b.dataset.price)
+      );
+      $('masivoOrden').value = items.length
+        ? Math.max(...items.map(p => Number(p.orden) || 0)) + 1
+        : 1;
     }));
     el.querySelectorAll('[data-edit-group]').forEach(b => b.addEventListener('click', () => editGroup(b.dataset.editGroup, b.dataset.cat, b.dataset.img, b.dataset.price, b.dataset.desc)));
     el.querySelectorAll('[data-del-group]').forEach(b => b.addEventListener('click', () => delGroup(b.dataset.delGroup, b.dataset.delCat, b.dataset.delPrice)));
@@ -826,6 +872,20 @@ function renderCatSelect() {
   s.innerHTML = '<option value="">Selecciona categoría</option>' + cats.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.nombre)}</option>`).join('');
 }
 
+function updateCardImagePreview(prefix) {
+  const isBulk = prefix === 'masivo';
+  const image = $(isBulk ? 'masivoImagenPreview' : 'prodImagenPreview');
+  if (!image) return;
+  const url = $(isBulk ? 'masivoImagen' : 'prodImagen').value.trim();
+  const fit = $(isBulk ? 'masivoImagenAjuste' : 'prodImagenAjuste').value;
+  image.src = url;
+  image.style.objectFit = ['cover', 'contain', 'fill'].includes(fit) ? fit : 'cover';
+}
+
+['prodImagen', 'prodImagenAjuste'].forEach(id => $(id).addEventListener('input', () => updateCardImagePreview('prod')));
+['masivoImagen', 'masivoImagenAjuste'].forEach(id => $(id).addEventListener('input', () => updateCardImagePreview('masivo')));
+['prodImagenAjuste', 'masivoImagenAjuste'].forEach(id => $(id).addEventListener('change', () => updateCardImagePreview(id.startsWith('masivo') ? 'masivo' : 'prod')));
+
 // =============================================
 // EDITAR / RESET
 // =============================================
@@ -838,7 +898,12 @@ function editProd(id) {
   $('prodCategoria').value = p.categoria_id || '';
   $('prodNombre').value = p.nombre || '';
   $('prodImagen').value = p.imagen_url || '';
+  $('prodImagenAjuste').value = ['cover', 'contain', 'fill'].includes(p.imagen_ajuste) ? p.imagen_ajuste : 'cover';
+  updateCardImagePreview('prod');
   $('prodPrecio').value = p.precio || '';
+  $('prodOrden').value = p.orden ?? '';
+  $('prodOrden').required = true;
+  $('field-orden').style.display = 'flex';
   $('prodDesc').value = p.descripcion || '';
   $('prodCreds').value = p.credenciales || '';
 
@@ -871,7 +936,11 @@ function editGroup(nombre, categoriaId, imagen, precio, descripcion) {
   $('prodCategoria').value = categoriaId || '';
   $('prodNombre').value = nombre || '';
   $('prodImagen').value = imagen || '';
+  $('prodImagenAjuste').value = ['cover', 'contain', 'fill'].includes(items[0].imagen_ajuste) ? items[0].imagen_ajuste : 'cover';
+  updateCardImagePreview('prod');
   $('prodPrecio').value = precio || '';
+  $('prodOrden').required = false;
+  $('field-orden').style.display = 'none';
   $('prodDesc').value = descripcion || '';
   $('prodCreds').value = '';
 
@@ -901,7 +970,12 @@ function resetForm() {
   $('prodCategoria').value = '';
   $('prodNombre').value = '';
   $('prodImagen').value = '';
+  $('prodImagenAjuste').value = 'cover';
+  updateCardImagePreview('prod');
   $('prodPrecio').value = '';
+  $('prodOrden').value = 1;
+  $('prodOrden').required = true;
+  $('field-orden').style.display = 'flex';
   $('prodDesc').value = '';
   $('prodCreds').value = '';
 
@@ -946,7 +1020,9 @@ $('prod-form').addEventListener('submit', async function(e) {
   const categoria_id = $('prodCategoria').value;
   const nombre = $('prodNombre').value.trim();
   const imagen_url = $('prodImagen').value.trim();
+  const imagen_ajuste = $('prodImagenAjuste').value;
   const precio = parseFloat($('prodPrecio').value);
+  const orden = Number($('prodOrden').value);
   const descripcion = $('prodDesc').value.trim();
   const credenciales = $('prodCreds').value.trim();
 
@@ -955,6 +1031,7 @@ $('prod-form').addEventListener('submit', async function(e) {
   if (!nombre || nombre.length < 3) { showFieldError('field-nombre'); hasErrors = true; }
   if (!imagen_url || !validateUrl(imagen_url)) { showFieldError('field-imagen'); hasErrors = true; }
   if (!precio || precio <= 0) { showFieldError('field-precio'); hasErrors = true; }
+  if (!Number.isInteger(orden) || orden < 1) { showFieldError('field-orden'); hasErrors = true; }
 
   // Credenciales: OBLIGATORIAS al crear, OPCIONALES al editar
   if (!editingId && !editingGroupKey && !credenciales) {
@@ -976,7 +1053,7 @@ $('prod-form').addEventListener('submit', async function(e) {
   try {
     if (editingId) {
       // Editar una credencial: solo actualiza credenciales si se escribió algo
-      const updateData = { categoria_id, nombre, imagen_url, precio, descripcion };
+      const updateData = { categoria_id, nombre, imagen_url, imagen_ajuste, precio, descripcion, orden };
       if (credenciales) updateData.credenciales = credenciales;
       const { error } = await supabaseClient.from(TABLA_PROD)
         .update(updateData)
@@ -992,19 +1069,19 @@ $('prod-form').addEventListener('submit', async function(e) {
       ).map(p => p.id);
       if (!ids.length) throw new Error('No se encontraron registros de este producto');
       const { error } = await supabaseClient.from(TABLA_PROD)
-        .update({ categoria_id, nombre, imagen_url, precio, descripcion })
+        .update({ categoria_id, nombre, imagen_url, imagen_ajuste, precio, descripcion })
         .in('id', ids);
       if (error) throw error;
       toast('Producto actualizado (' + ids.length + ' credencial/es)', 'success');
     } else {
       // Crear producto nuevo: credenciales OBLIGATORIAS
       const { error } = await supabaseClient.from(TABLA_PROD)
-        .insert([{ categoria_id, nombre, imagen_url, precio, descripcion, credenciales, estado: 'disponible' }]);
+        .insert([{ categoria_id, nombre, imagen_url, imagen_ajuste, precio, descripcion, credenciales, orden, estado: 'disponible' }]);
       if (error) throw error;
       toast('Producto creado correctamente', 'success');
     }
-    resetForm();
     await loadProds();
+    resetForm();
   } catch (error) {
     console.error(error);
     toast('Error al guardar: ' + error.message, 'error');
@@ -1156,7 +1233,10 @@ function openMasivoModal() {
   $('masivoCategoria').value = $('prodCategoria').value || '';
   $('masivoNombre').value = $('prodNombre').value.trim();
   $('masivoImagen').value = $('prodImagen').value.trim();
+  $('masivoImagenAjuste').value = $('prodImagenAjuste').value || 'cover';
+  updateCardImagePreview('masivo');
   $('masivoPrecio').value = $('prodPrecio').value;
+  $('masivoOrden').value = 1;
   $('masivoDesc').value = $('prodDesc').value.trim();
   $('masivoCreds').value = '';
   clearMasivoErrors();
@@ -1197,7 +1277,9 @@ $('confirm-masivo').addEventListener('click', async function() {
   const categoria_id = $('masivoCategoria').value;
   const nombre = $('masivoNombre').value.trim();
   const imagen_url = $('masivoImagen').value.trim();
+  const imagen_ajuste = $('masivoImagenAjuste').value;
   const precio = parseFloat($('masivoPrecio').value);
+  const primerOrden = Number($('masivoOrden').value);
   const descripcion = $('masivoDesc').value.trim();
   const bloques = parseMasivoCreds($('masivoCreds').value);
 
@@ -1206,6 +1288,7 @@ $('confirm-masivo').addEventListener('click', async function() {
   if (!nombre || nombre.length < 3) { showMasivoError('field-masivo-nombre'); hasErrors = true; }
   if (!imagen_url || !validateUrl(imagen_url)) { showMasivoError('field-masivo-imagen'); hasErrors = true; }
   if (!precio || precio <= 0) { showMasivoError('field-masivo-precio'); hasErrors = true; }
+  if (!Number.isInteger(primerOrden) || primerOrden < 1) { showMasivoError('field-masivo-orden'); hasErrors = true; }
   if (!bloques.length) { showMasivoError('field-masivo-creds'); hasErrors = true; }
 
   if (hasErrors) {
@@ -1219,8 +1302,9 @@ $('confirm-masivo').addEventListener('click', async function() {
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
 
   try {
-    const rows = bloques.map(credenciales => ({
-      categoria_id, nombre, imagen_url, precio, descripcion, credenciales, estado: 'disponible'
+    const rows = bloques.map((credenciales, index) => ({
+      categoria_id, nombre, imagen_url, imagen_ajuste, precio, descripcion, credenciales,
+      orden: primerOrden + index, estado: 'disponible'
     }));
     const { error } = await supabaseClient.from(TABLA_PROD).insert(rows);
     if (error) throw error;

@@ -546,6 +546,17 @@
                             </div>
                         </div>
                         <div class="mb-3">
+                            <label for="operador-imagen-ajuste" class="form-label">Ajustar imagen</label>
+                            <select class="form-select" id="operador-imagen-ajuste">
+                                <option value="contain">Acomodar imagen completa</option>
+                                <option value="cover">Recortar para llenar</option>
+                                <option value="fill">Estirar</option>
+                            </select>
+                        </div>
+                        <div style="width:100%;max-width:240px;height:140px;margin-bottom:16px;border:1px solid var(--border-light);border-radius:10px;overflow:hidden;background:var(--bg-hover);">
+                            <img id="operador-imagen-preview" alt="Vista previa del logo" style="width:100%;height:100%;object-fit:contain;">
+                        </div>
+                        <div class="mb-3">
                             <div class="form-check">
                                 <input class="form-check-input" type="checkbox" id="operador-activo" checked>
                                 <label class="form-check-label" for="operador-activo">Activo</label>
@@ -806,7 +817,7 @@
             }
             container.innerHTML = operadores.map(op => `
                 <tr>
-                    <td>${op.logo_url ? `<img src="${escapeHtml(op.logo_url)}" class="operator-logo" onerror="this.style.display='none'">` : `<i class="fas fa-sim-card text-muted"></i>`}</td>
+                    <td>${op.logo_url ? `<img src="${escapeHtml(op.logo_url)}" class="operator-logo" style="object-fit:${['cover','contain','fill'].includes(op.imagen_ajuste)?op.imagen_ajuste:'contain'}" onerror="this.style.display='none'">` : `<i class="fas fa-sim-card text-muted"></i>`}</td>
                     <td class="fw-medium">${escapeHtml(op.nombre)}</td>
                     <td><span class="user-id-badge">${escapeHtml(op.codigo)}</span></td>
                     <td>${op.orden_visual || 0}</td>
@@ -990,12 +1001,23 @@
                 $('operador-nombre').value = op.nombre || '';
                 $('operador-codigo').value = op.codigo || '';
                 $('operador-logo').value = op.logo_url || '';
+                $('operador-imagen-ajuste').value = ['cover', 'contain', 'fill'].includes(op.imagen_ajuste) ? op.imagen_ajuste : 'contain';
                 $('operador-orden').value = op.orden_visual || 0;
                 $('operador-activo').checked = op.activo !== false;
             } else {
                 $('operador-orden').value = '0';
+                $('operador-imagen-ajuste').value = 'contain';
                 $('operador-activo').checked = true;
             }
+
+            const updateLogoPreview = () => {
+                const image = $('operador-imagen-preview');
+                image.src = $('operador-logo').value.trim();
+                image.style.objectFit = ['cover', 'contain', 'fill'].includes($('operador-imagen-ajuste').value) ? $('operador-imagen-ajuste').value : 'contain';
+            };
+            $('operador-logo').oninput = updateLogoPreview;
+            $('operador-imagen-ajuste').onchange = updateLogoPreview;
+            updateLogoPreview();
             
             new bootstrap.Modal($('operadorModal')).show();
         };
@@ -1083,7 +1105,7 @@
                 <div class="detail-item"><div class="detail-label">ID:</div><div class="detail-value"><span class="user-id-badge">${op.id}</span></div></div>
                 <div class="detail-item"><div class="detail-label">Nombre:</div><div class="detail-value fw-medium">${escapeHtml(op.nombre)}</div></div>
                 <div class="detail-item"><div class="detail-label">Código:</div><div class="detail-value">${escapeHtml(op.codigo)}</div></div>
-                <div class="detail-item"><div class="detail-label">Logo:</div><div class="detail-value">${op.logo_url ? `<img src="${escapeHtml(op.logo_url)}" style="max-height:100px;">` : 'Sin logo'}</div></div>
+                <div class="detail-item"><div class="detail-label">Logo:</div><div class="detail-value">${op.logo_url ? `<img src="${escapeHtml(op.logo_url)}" style="max-height:100px;object-fit:${['cover','contain','fill'].includes(op.imagen_ajuste)?op.imagen_ajuste:'contain'}">` : 'Sin logo'}</div></div>
                 <div class="detail-item"><div class="detail-label">Orden:</div><div class="detail-value">${op.orden_visual || 0}</div></div>
                 <div class="detail-item"><div class="detail-label">Estado:</div><div class="detail-value"><span class="badge ${op.activo ? 'bg-success' : 'bg-secondary'}">${op.activo ? 'Activo' : 'Inactivo'}</span></div></div>
                 <div class="detail-item"><div class="detail-label">Tipos de recarga:</div><div class="detail-value">${tCount || 0}</div></div>
@@ -1178,6 +1200,7 @@
                 nombre: $('operador-nombre').value.trim(),
                 codigo: $('operador-codigo').value.trim(),
                 logo_url: $('operador-logo').value.trim() || null,
+                imagen_ajuste: $('operador-imagen-ajuste').value,
                 orden_visual: parseInt($('operador-orden').value) || 0,
                 activo: $('operador-activo').checked
             };

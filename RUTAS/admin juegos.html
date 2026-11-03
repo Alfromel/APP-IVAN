@@ -201,6 +201,7 @@ const SCHEMA = {
       { key: 'porcentaje_descuento', label: 'Descuento (%) — OPCIONAL', type: 'number' },
       { key: 'stock', label: 'Stock', type: 'number' },
       { key: 'imagen_url', label: 'URL de Imagen', type: 'text', full: true },
+      { key: 'imagen_ajuste', label: 'Ajustar imagen', type: 'select', default: 'cover', options: ['cover', 'contain', 'fill'], optionLabels: { cover: 'Recortar para llenar', contain: 'Acomodar imagen completa', fill: 'Estirar' } },
       { key: 'sku_razer', label: 'SKU Razer (solo tipo API)', type: 'text', placeholder: 'Ej: 23802', hint: 'Obligatorio solo para paquetes de tipo API' },
       { key: 'tipo', label: 'Tipo (vacío = hereda de categoría)', type: 'select', options: ['', 'api', 'bot'] },
       { key: 'destacado', label: 'Destacado', type: 'boolean' },
@@ -529,15 +530,15 @@ function openModal(tableKey, row) {
   let html = '<div class="fields-grid">';
 
   fields.forEach(col => {
-    if (col.type === 'readonly') return;
-    const val = row ? row[col.key] : '';
+    if (col.type === 'readonly' || col.hidden) return;
+    const val = row ? row[col.key] : (col.default ?? '');
     const full = col.full || col.type === 'textarea' ? ' field-full' : '';
 
     if (col.type === 'textarea') {
       html += `<div class="field${full}"><label>${col.label}</label><textarea data-key="${col.key}" ${col.required?'required':''}>${escapeHtml(val ?? '')}</textarea></div>`;
     } else if (col.type === 'select') {
       html += `<div class="field${full}"><label>${col.label}</label><select data-key="${col.key}" ${col.required?'required':''}>
-        ${col.options.map(o => `<option value="${o}" ${val===o?'selected':''}>${o || '— heredar —'}</option>`).join('')}
+        ${col.options.map(o => `<option value="${o}" ${val===o?'selected':''}>${col.optionLabels?.[o] || o || '— heredar —'}</option>`).join('')}
       </select>${col.hint?`<span class="field-hint">${col.hint}</span>`:''}</div>`;
     } else if (col.type === 'select-fk') {
       const cache = col.fk === 'categories' ? categoriesCache : col.fk === 'packages' ? packagesCache : [];
@@ -566,8 +567,25 @@ function openModal(tableKey, row) {
     </select></div>`;
   }
 
+  if (tableKey === 'packages') {
+    const imageUrl = row?.imagen_url || '';
+    const imageFit = ['cover', 'contain', 'fill'].includes(row?.imagen_ajuste) ? row.imagen_ajuste : 'cover';
+    html += `<div class="field field-full"><label>Vista previa</label><div style="width:100%;max-width:320px;height:180px;border:1px solid #232334;border-radius:10px;overflow:hidden;background:#0b0b12;"><img id="package-image-preview" alt="Vista previa del paquete" src="${escapeHtml(imageUrl)}" style="width:100%;height:100%;object-fit:${imageFit};"></div></div>`;
+  }
+
   html += '</div>';
   modalBody.innerHTML = html;
+  if (tableKey === 'packages') {
+    const updatePreview = () => {
+      const image = modalBody.querySelector('#package-image-preview');
+      const url = modalBody.querySelector('[data-key="imagen_url"]')?.value.trim() || '';
+      const fit = modalBody.querySelector('[data-key="imagen_ajuste"]')?.value || 'cover';
+      image.src = url;
+      image.style.objectFit = ['cover', 'contain', 'fill'].includes(fit) ? fit : 'cover';
+    };
+    modalBody.oninput = updatePreview;
+    modalBody.onchange = updatePreview;
+  }
 
   if (tableKey === 'requisitos') {
     const sel = modalBody.querySelector('#req_destino');

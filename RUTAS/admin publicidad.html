@@ -336,13 +336,20 @@
                   <span class="error-msg">Debe ser un número mayor a 0</span>
                 </div>
               </div>
-
               <div class="field" id="field-url">
                 <label for="ad-image-url">URL de la Imagen *</label>
                 <input type="url" id="ad-image-url" placeholder="https://ejemplo.com/imagen.jpg" required>
                 <span class="error-msg">Ingresa una URL válida (http o https)</span>
               </div>
 
+              <div class="field">
+                <label for="ad-image-fit">Ajustar imagen</label>
+                <select id="ad-image-fit">
+                  <option value="cover">Recortar para llenar</option>
+                  <option value="contain">Acomodar imagen completa</option>
+                  <option value="fill">Estirar</option>
+                </select>
+              </div>
               <div class="field">
                 <label>Estado del Anuncio</label>
                 <div class="toggle-row">
@@ -574,6 +581,7 @@ function renderAdsList() {
             <td>
               <img src="${escapeHtml(ad.imagen_url || '')}" alt=""
                 class="thumb"
+                style="object-fit:${['cover','contain','fill'].includes(ad.imagen_ajuste) ? ad.imagen_ajuste : 'cover'}"
                 data-fallback="${fallbackImg}"
                 onerror="this.onerror=null; this.src=this.dataset.fallback;">
             </td>
@@ -632,7 +640,7 @@ function renderAdsList() {
     btn.addEventListener('click', () => {
       const ad = adsList.find(a => String(a.id) === String(btn.dataset.id));
       if (ad) {
-        previewImage(ad.imagen_url);
+        previewImage(ad.imagen_url, ad.imagen_ajuste);
         $('image-preview').scrollIntoView({ behavior: 'smooth', block: 'center' });
         toast(`Vista previa: ${ad.titulo}`, 'info');
       }
@@ -682,7 +690,7 @@ async function toggleActive(id) {
 // =============================================
 // VISTA PREVIA
 // =============================================
-function previewImage(url) {
+function previewImage(url, fit = $('ad-image-fit')?.value) {
   const container = $('image-preview');
   const cleanUrl = (url || '').trim();
 
@@ -698,6 +706,7 @@ function previewImage(url) {
   const img = document.createElement('img');
   img.alt = 'Vista previa';
   img.src = cleanUrl;
+  img.style.objectFit = ['cover', 'contain', 'fill'].includes(fit) ? fit : 'cover';
   img.onerror = function() {
     container.innerHTML = `
       <div class="preview-placeholder">
@@ -722,6 +731,7 @@ function editAd(id) {
   $('ad-id').value = ad.id;
   $('ad-title').value = ad.titulo || '';
   $('ad-image-url').value = ad.imagen_url || '';
+  $('ad-image-fit').value = ['cover', 'contain', 'fill'].includes(ad.imagen_ajuste) ? ad.imagen_ajuste : 'cover';
   $('ad-order').value = ad.orden || 1;
   $('ad-active').value = ad.activo ? 'true' : 'false';
 
@@ -729,7 +739,7 @@ function editAd(id) {
   toggle.classList.toggle('active', !!ad.activo);
   updateActiveLabel();
 
-  previewImage(ad.imagen_url);
+  previewImage(ad.imagen_url, ad.imagen_ajuste);
 
   $('form-title').innerHTML = '<i class="fas fa-pen"></i> Editar Anuncio';
   $('submit-text').textContent = 'Actualizar Anuncio';
@@ -748,6 +758,7 @@ function resetForm() {
   $('ad-id').value = '';
   $('ad-title').value = '';
   $('ad-image-url').value = '';
+  $('ad-image-fit').value = 'cover';
   $('ad-order').value = '1';
   $('ad-active').value = 'true';
 
@@ -832,6 +843,7 @@ document.addEventListener('DOMContentLoaded', () => {
       previewImage('');
     }
   });
+  $('ad-image-fit').addEventListener('change', () => previewImage($('ad-image-url').value, $('ad-image-fit').value));
 
   $('ad-active-toggle').addEventListener('click', function() {
     this.classList.toggle('active');
@@ -849,6 +861,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const id = $('ad-id').value;
     const titulo = $('ad-title').value.trim();
     const imagen_url = $('ad-image-url').value.trim();
+    const imagen_ajuste = $('ad-image-fit').value;
     const orden = parseInt($('ad-order').value) || 1;
     const activo = $('ad-active').value === 'true';
 
@@ -894,14 +907,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (id) {
         const { error } = await supabaseClient
           .from(TABLA)
-          .update({ titulo, imagen_url, orden, activo })
+          .update({ titulo, imagen_url, imagen_ajuste, orden, activo })
           .eq('id', id);
         if (error) throw error;
         toast('Anuncio actualizado correctamente', 'success');
       } else {
         const { error } = await supabaseClient
           .from(TABLA)
-          .insert([{ titulo, imagen_url, orden, activo }]);
+          .insert([{ titulo, imagen_url, imagen_ajuste, orden, activo }]);
         if (error) throw error;
         toast('Anuncio creado correctamente', 'success');
       }
