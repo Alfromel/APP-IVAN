@@ -15,7 +15,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
-            theme: {
+            theme: {    
                 extend: {
                     colors: {
                         primary:   '#1E3A8A',
@@ -51,6 +51,16 @@
             color: #E2E8F0;
             -webkit-font-smoothing: antialiased;
             position: relative;
+            --theme-color: #2563eb;
+            --theme-ink: #ffffff;
+            --theme-page-light: #f2f6fe;
+            --theme-page-dark: #0e162a;
+            --theme-surface-light: #f7faff;
+            --theme-surface-dark: #14213e;
+            --theme-soft-light: #e9effd;
+            --theme-soft-dark: #1b2e58;
+            --theme-text-light: #0f285e;
+            --theme-text-dark: #bed0f9;
         }
         body::before {
             content: '';
@@ -361,6 +371,166 @@
         @media (max-width: 640px) {
             aside { display: none; }
         }
+
+        /* Panel administrativo */
+        .main-body {
+            overflow-y: auto;
+            padding: 28px 32px 40px;
+            scroll-behavior: smooth;
+        }
+        .main-body > section { scroll-margin-top: 20px; }
+        .dashboard-topbar { background: #101a2d; }
+        .banner {
+            background: linear-gradient(rgba(15, 23, 42, .48), rgba(15, 23, 42, .48)),
+                        linear-gradient(115deg, #172554, var(--theme-color));
+            border: 0;
+            border-radius: 16px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, .16);
+        }
+        .theme-brand { background: var(--theme-color); color: var(--theme-ink); }
+        .side-link.active, body.theme-light .side-link.active {
+            background: var(--theme-color);
+            color: var(--theme-ink);
+            box-shadow: none;
+        }
+        .search-input:focus { border-color: var(--theme-color); }
+        .theme-color-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 10px;
+            background: #111c33;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            color: #cbd5e1;
+            font-size: .8rem;
+            font-weight: 600;
+        }
+        .theme-color-control input {
+            width: 30px;
+            height: 28px;
+            padding: 2px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            cursor: pointer;
+        }
+        .main-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 14px;
+        }
+        .corp-card {
+            min-height: 158px;
+            padding: 20px;
+            border-radius: 14px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, .08);
+        }
+        .corp-card::after { width: 3px; }
+        .corp-card .corp-icon { width: 42px; height: 42px; margin-bottom: 16px; }
+        .corp-card .corp-desc { padding-right: 18px; }
+        .corp-card .corp-arrow { bottom: 14px; right: 14px; }
+        .corp-card:focus-visible, .side-link:focus-visible, .extra-item:focus-visible,
+        button:focus-visible, .theme-color-control input:focus-visible { outline: 3px solid var(--theme-color); outline-offset: 3px; }
+        #extra-modules { flex: 0 0 auto; min-height: auto; }
+        .extra-list.show { flex: none; }
+        .extra-list-scroll { max-height: 360px; }
+        body.theme-light { background: #f3f5f9; }
+        body.theme-light aside { background: #0f172a !important; border-color: #1e293b !important; }
+        body.theme-light .side-link { color: #a7b5ca; }
+        body.theme-light .side-link:hover { background: #1e293b; color: #fff; }
+        body.theme-light .dashboard-topbar { background: #fff; border-color: #e2e8f0; }
+        body.theme-light .theme-color-control { background: #fff; border-color: #e2e8f0; color: #334155; }
+        body.theme-light .dashboard-topbar .admin-name { color: #0f172a; }
+        body.theme-light .section-title { color: #1e293b; }
+        body.theme-light .corp-card { border-color: #e4e9f1; box-shadow: 0 4px 18px rgba(15, 23, 42, .05); }
+        body.theme-light .corp-card:hover { border-color: #bfdbfe; box-shadow: 0 12px 24px rgba(37, 99, 235, .10); }
+        body.theme-light .corp-icon, body.theme-light .extra-icon, body.theme-light .corp-badge {
+            background: #eaf2ff;
+            color: #1d4ed8;
+        }
+        body.theme-light .corp-card .corp-arrow { background: #f1f5f9; color: #64748b; }
+        body.theme-light .corp-card:hover .corp-arrow { background: var(--accent-color); color: #fff; }
+        body { background: var(--theme-page-dark); }
+        body::before { display: none; }
+        aside, body.theme-light aside {
+            background: var(--theme-color) !important;
+            border-color: var(--theme-color) !important;
+            color: var(--theme-ink);
+        }
+        aside .sidebar-muted { color: inherit; }
+        aside .sidebar-divider { border-color: currentColor; border-color: rgba(128, 128, 128, .35); }
+        aside .sidebar-brand { background: var(--theme-ink); color: var(--theme-color); }
+        aside .brand-accent { color: inherit; }
+        aside .side-link, body.theme-light aside .side-link { color: var(--theme-ink); }
+        aside .side-link:hover, body.theme-light aside .side-link:hover {
+            background: rgba(128, 128, 128, .2);
+            color: var(--theme-ink);
+        }
+        aside .side-link.active, body.theme-light aside .side-link.active,
+        aside .side-link.active:hover, body.theme-light aside .side-link.active:hover {
+            background: var(--theme-ink);
+            color: var(--theme-color);
+        }
+        .dashboard-topbar { background: var(--theme-surface-dark); }
+        .banner { background: var(--theme-color); color: var(--theme-ink); }
+        .banner::before { display: none; }
+        .banner * { color: inherit !important; }
+        .corp-card, .collapse-btn, .extra-list, .search-input, .toggle-btn, .theme-color-control {
+            background: var(--theme-surface-dark);
+            border-color: var(--theme-soft-dark);
+        }
+        .corp-card:hover, .collapse-btn:hover, .extra-item:hover, .toggle-btn:hover {
+            background: var(--theme-soft-dark);
+            border-color: var(--theme-color);
+        }
+        .corp-card::after { background: var(--theme-color); }
+        .corp-card .corp-icon, .extra-item .extra-icon, .corp-card .corp-badge {
+            background: var(--theme-soft-dark);
+            color: var(--theme-text-dark);
+        }
+        .corp-card:hover .corp-arrow { background: var(--theme-color); color: var(--theme-ink); }
+        .corp-card .corp-title { color: #f5f5f5; }
+        .corp-card .corp-desc, .extra-item .extra-desc { color: #bdbdbd; }
+        .section-title i, .collapse-btn .chevron { color: var(--theme-text-dark); }
+        .theme-count { background: var(--theme-soft-dark); color: var(--theme-text-dark); }
+        .status-dot { background: var(--theme-color); }
+        aside .status-dot { background: var(--theme-ink); }
+        .search-input:focus { border-color: var(--theme-color); box-shadow: 0 0 0 3px var(--theme-soft-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--theme-color); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--theme-text-dark); }
+        body.theme-light { background: var(--theme-page-light); }
+        body.theme-light .dashboard-topbar { background: var(--theme-surface-light); }
+        body.theme-light .corp-card, body.theme-light .collapse-btn,
+        body.theme-light .extra-list, body.theme-light .theme-color-control {
+            background: var(--theme-surface-light);
+            border-color: var(--theme-soft-light);
+        }
+        body.theme-light .corp-card:hover, body.theme-light .collapse-btn:hover,
+        body.theme-light .extra-item:hover { background: var(--theme-soft-light); border-color: var(--theme-color); }
+        body.theme-light .corp-icon, body.theme-light .extra-icon, body.theme-light .corp-badge {
+            background: var(--theme-soft-light);
+            color: var(--theme-text-light);
+        }
+        body.theme-light .section-title i, body.theme-light .collapse-btn .chevron { color: var(--theme-text-light); }
+        body.theme-light .corp-card .corp-title, body.theme-light .section-title { color: #262626; }
+        body.theme-light .corp-card .corp-desc, body.theme-light .extra-item .extra-desc { color: #525252; }
+        body.theme-light .theme-count { background: var(--theme-soft-light); color: var(--theme-text-light); }
+        body.theme-light .search-input:focus { border-color: var(--theme-color); box-shadow: 0 0 0 3px var(--theme-soft-light); }
+        body.theme-light .corp-card:hover { box-shadow: 0 12px 24px rgba(0, 0, 0, .08); }
+        body.theme-light .corp-card:hover .corp-arrow { background: var(--theme-color); color: var(--theme-ink); }
+        @media (max-width: 768px) {
+            .main-body { padding: 20px 16px 32px; }
+            .corp-card .corp-desc { display: block; }
+            .corp-card .corp-title { font-size: .9rem; }
+        }
+        @media (max-width: 480px) {
+            .dashboard-topbar { padding: 14px 16px; }
+            .main-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .corp-card { min-height: 150px; padding: 16px 12px; }
+            .corp-card .corp-badge { top: 12px; right: 10px; font-size: .5rem; padding: 3px 5px; }
+            .banner { padding: 18px; }
+        }
     </style>
 </head>
 <body>
@@ -392,20 +562,20 @@
         <!-- ============ SIDEBAR ============ -->
         <aside class="w-64 flex-shrink-0 flex flex-col border-r border-[#1E293B] bg-[#0F172A]">
 
-            <div class="px-5 py-5 border-b border-[#1E293B] flex-shrink-0">
+            <div class="sidebar-divider px-5 py-5 border-b flex-shrink-0">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white">
+                    <div class="sidebar-brand w-10 h-10 rounded-lg flex items-center justify-center">
                         <svg class="brand-mark" aria-hidden="true"><use href="#icon-brand"></use></svg>
                     </div>
                     <div>
-                        <h1 class="text-lg font-bold tracking-tight text-white">TOKTOK <span class="text-[#14B8A6]">GC</span></h1>
-                        <p class="text-[0.62rem] uppercase tracking-[0.15em] text-[#64748B] font-semibold">Centro de Operaciones</p>
+                        <h1 class="text-lg font-bold tracking-tight">TOKTOK <span class="brand-accent">GC</span></h1>
+                        <p class="sidebar-muted text-[0.62rem] uppercase tracking-[0.15em] font-semibold">Centro de Operaciones</p>
                     </div>
                 </div>
             </div>
 
             <nav class="flex-1 px-3 py-5 overflow-hidden">
-                <p class="px-3 mb-3 text-[0.62rem] uppercase tracking-[0.18em] text-[#64748B] font-bold">Navegación</p>
+                <p class="sidebar-muted px-3 mb-3 text-[0.62rem] uppercase tracking-[0.18em] font-bold">Navegación</p>
                 <div class="space-y-1.5">
                     <a href="#main-modules" class="side-link active">
                         <i class="fa fa-th-large w-5 text-center"></i>
@@ -418,12 +588,12 @@
                 </div>
             </nav>
 
-            <div class="px-5 py-4 border-t border-[#1E293B] flex-shrink-0">
-                <div class="flex items-center gap-2 text-[0.68rem] text-[#64748B]">
-                    <span class="w-1.5 h-1.5 rounded-full bg-[#14B8A6]"></span>
+            <div class="sidebar-divider px-5 py-4 border-t flex-shrink-0">
+                <div class="sidebar-muted flex items-center gap-2 text-[0.68rem]">
+                    <span class="status-dot w-1.5 h-1.5 rounded-full"></span>
                     <span>Sistema operativo</span>
                 </div>
-                <p class="mt-1.5 text-[0.62rem] text-[#475569]">v2.4 · TOKTOK GC</p>
+                <p class="sidebar-muted mt-1.5 text-[0.62rem]">v2.4 · TOKTOK GC</p>
             </div>
         </aside>
 
@@ -431,25 +601,29 @@
         <div class="main-col">
 
             <!-- Barra superior -->
-            <div class="flex-shrink-0 bg-[#0B1220]/85 backdrop-blur-md border-b border-[#1E293B] px-6 py-3.5">
+            <div class="dashboard-topbar flex-shrink-0 backdrop-blur-md border-b border-[#1E293B] px-6 py-3.5">
                 <div class="flex items-center justify-between gap-4 flex-wrap">
                     <div class="flex-1 max-w-md min-w-[200px] relative">
                         <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] text-sm"></i>
-                        <input type="search" id="moduleSearch" class="search-input" placeholder="Buscar módulo...">
+                        <input type="search" id="moduleSearch" class="search-input" placeholder="Buscar módulo..." aria-label="Buscar módulo">
                     </div>
                     <div class="flex items-center gap-3 flex-wrap">
+                        <label class="theme-color-control" for="themeColor">
+                            <span>Color</span>
+                            <input type="color" id="themeColor" value="#2563eb" aria-label="Color del tema">
+                        </label>
                         <button id="themeToggle" class="toggle-btn" aria-pressed="false">
                             <svg class="module-svg" style="width:15px;height:15px;" aria-hidden="true"><use href="#icon-moon"></use></svg>
                             <span>Tema claro</span>
                         </button>
                         <div class="flex items-center gap-2 text-xs text-[#94A3B8]">
-                            <span class="w-2 h-2 rounded-full bg-[#14B8A6]"></span>
+                            <span class="status-dot w-2 h-2 rounded-full"></span>
                             <span class="hidden sm:inline">Sistema disponible</span>
                         </div>
                         <div class="flex items-center gap-3 pl-3 border-l border-[#1E293B]">
-                            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white text-sm font-bold">I</div>
+                            <div class="theme-brand w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold">I</div>
                             <div class="hidden sm:block">
-                                <p class="text-sm font-semibold text-white leading-tight">Iván Rojas Pusari</p>
+                                <p class="admin-name text-sm font-semibold text-white leading-tight">Iván Rojas Pusari</p>
                                 <p class="text-[0.68rem] text-[#64748B]">Administrador</p>
                             </div>
                         </div>
@@ -484,14 +658,14 @@
                 <!-- ============ MÓDULOS PRINCIPALES ============ -->
                 <section id="main-modules" class="flex-shrink-0 mb-4">
                     <div class="flex items-center justify-between mb-3">
-                        <h3 class="text-xs font-bold uppercase tracking-[0.12em] text-[#E2E8F0] flex items-center gap-2">
+                        <h3 class="section-title text-xs font-bold uppercase tracking-[0.12em] text-[#E2E8F0] flex items-center gap-2">
                             <i class="fa fa-th-large text-[#14B8A6]"></i>
                             Módulos principales
                         </h3>
-                        <span class="text-[0.68rem] text-[#64748B] font-medium">7 aplicaciones</span>
+                        <span class="text-[0.68rem] text-[#64748B] font-medium">9 aplicaciones</span>
                     </div>
 
-                    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
+                    <div class="main-grid">
 
                         <a href="RUTAS/admin principal.html" data-module="principal" class="corp-card" style="--accent-color:#1E3A8A;">
                             <span class="corp-badge bg-[#1E3A8A]/20 text-[#93C5FD]">PRINCIPAL</span>
@@ -548,13 +722,29 @@
                             <div class="corp-desc">Gestión de tarjetas y operaciones</div>
                             <span class="corp-arrow"><i class="fa fa-chevron-right"></i></span>
                         </a>
+
+                        <a href="RUTAS/admin-tienda.html" data-module="admin tienda" class="corp-card" style="--accent-color:#B45309;">
+                            <span class="corp-badge bg-[#B45309]/20 text-[#FCD34D]">TIENDA</span>
+                            <div class="corp-icon bg-[#B45309]/15 text-[#FBBF24]"><svg class="module-svg" aria-hidden="true"><use href="#icon-store"></use></svg></div>
+                            <div class="corp-title">Admin Tienda</div>
+                            <div class="corp-desc">Administración de la tienda y sus productos</div>
+                            <span class="corp-arrow"><i class="fa fa-chevron-right"></i></span>
+                        </a>
+
+                        <a href="RUTAS/admin-socios.html" data-module="admin socios" class="corp-card" style="--accent-color:#0F766E;">
+                            <span class="corp-badge bg-[#0F766E]/20 text-[#5EEAD4]">SOCIOS</span>
+                            <div class="corp-icon bg-[#0F766E]/15 text-[#2DD4BF]"><svg class="module-svg" aria-hidden="true"><use href="#icon-users"></use></svg></div>
+                            <div class="corp-title">Admin Socios</div>
+                            <div class="corp-desc">Gestión de socios y administradores</div>
+                            <span class="corp-arrow"><i class="fa fa-chevron-right"></i></span>
+                        </a>
                     </div>
                 </section>
 
                 <!-- ============ MÓDULOS EXTRA ============ -->
                 <section id="extra-modules" class="flex flex-col flex-1 min-h-0">
                     <div class="flex items-center justify-between mb-3 flex-shrink-0">
-                        <h3 class="text-xs font-bold uppercase tracking-[0.12em] text-[#E2E8F0] flex items-center gap-2">
+                        <h3 class="section-title text-xs font-bold uppercase tracking-[0.12em] text-[#E2E8F0] flex items-center gap-2">
                             <i class="fa fa-puzzle-piece text-[#14B8A6]"></i>
                             Módulos extra
                         </h3>
@@ -566,7 +756,7 @@
                             <i class="fa fa-chevron-down chevron text-[#14B8A6]"></i>
                             <span>Mostrar módulos extra</span>
                         </span>
-                        <span class="px-2.5 py-1 rounded-md bg-[#0F766E]/20 text-[#5EEAD4] text-[0.68rem] font-bold">11</span>
+                        <span class="theme-count px-2.5 py-1 rounded-md text-[0.68rem] font-bold">11</span>
                     </button>
 
                     <div id="hiddenModulesList" class="extra-list">
@@ -654,6 +844,10 @@
             hiddenModulesBtn.setAttribute('aria-expanded', hiddenModulesList.classList.contains('show'));
         });
 
+        document.querySelector('a[href="#extra-modules"]').addEventListener('click', () => {
+            if (!hiddenModulesList.classList.contains('show')) hiddenModulesBtn.click();
+        });
+
         const moduleSearch = document.getElementById('moduleSearch');
         const moduleLinks = document.querySelectorAll('[data-module]');
 
@@ -680,6 +874,32 @@
         });
 
         const themeToggle = document.getElementById('themeToggle');
+        const themeColor = document.getElementById('themeColor');
+
+        function setThemeColor(color, save = true) {
+            if (!/^#[0-9a-f]{6}$/i.test(color)) color = '#2563eb';
+            const rgb = [1, 3, 5].map(index => parseInt(color.slice(index, index + 2), 16));
+            const channels = rgb.map(value => value / 255)
+                .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+            const luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+            const mix = (base, amount) => `rgb(${base.map((value, index) =>
+                Math.round(value * (1 - amount) + rgb[index] * amount)).join(', ')})`;
+            document.body.style.setProperty('--theme-color', color);
+            document.body.style.setProperty('--theme-ink', luminance > 0.179 ? '#000000' : '#ffffff');
+            document.body.style.setProperty('--theme-page-light', mix([255, 255, 255], 0.06));
+            document.body.style.setProperty('--theme-page-dark', mix([18, 18, 18], 0.10));
+            document.body.style.setProperty('--theme-surface-light', mix([255, 255, 255], 0.03));
+            document.body.style.setProperty('--theme-surface-dark', mix([28, 28, 28], 0.12));
+            document.body.style.setProperty('--theme-soft-light', mix([255, 255, 255], 0.12));
+            document.body.style.setProperty('--theme-soft-dark', mix([28, 28, 28], 0.25));
+            document.body.style.setProperty('--theme-text-light', mix([0, 0, 0], 0.40));
+            document.body.style.setProperty('--theme-text-dark', mix([255, 255, 255], 0.30));
+            themeColor.value = color;
+            if (save) {
+                try { localStorage.setItem('toktok-theme-color', color); }
+                catch (error) { console.warn('No se pudo guardar el color del tema:', error); }
+            }
+        }
 
         function setTheme(theme, save = true) {
             const isDark = theme === 'dark';
@@ -690,8 +910,15 @@
             if (save) { try { localStorage.setItem('toktok-theme', theme); } catch(e){} }
         }
 
-        try { setTheme(localStorage.getItem('toktok-theme') || 'dark', false); }
-        catch(e) { setTheme('dark', false); }
+        try { setTheme(localStorage.getItem('toktok-theme') || 'light', false); }
+        catch(e) { setTheme('light', false); }
+
+        try { setThemeColor(localStorage.getItem('toktok-theme-color') || '#2563eb', false); }
+        catch (error) {
+            console.warn('No se pudo cargar el color del tema:', error);
+            setThemeColor('#2563eb', false);
+        }
+        themeColor.addEventListener('input', () => setThemeColor(themeColor.value));
 
         themeToggle.addEventListener('click', () => {
             const current = document.body.classList.contains('theme-light') ? 'light' : 'dark';

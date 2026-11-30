@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#4a145a">
+  <title>Administración de socios - TokTok</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#f5f3f8;color:#292334;font:15px system-ui,-apple-system,sans-serif}
+    .sidebar{position:fixed;inset:0 auto 0 0;width:250px;background:#1f1a0d;color:#cfc6a8;padding:22px 14px;z-index:60;transition:transform .25s}
+    .brand{color:#fff;font-size:18px;font-weight:700;padding:0 6px 22px;border-bottom:1px solid rgba(255,255,255,.1)}
+    .brand i{background:#f5a800;color:#3a2a00;border-radius:10px;padding:10px;margin-right:8px}
+    .nav-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8a8160;margin:20px 10px 8px}
+    .nav-active{padding:12px;background:rgba(245,168,0,.14);color:#f5a800;border-left:3px solid #f5a800;border-radius:8px;font-weight:600}
+    .nav-active i{margin-right:10px}
+    .layout{margin-left:250px}
+    header{height:64px;background:#fff;border-bottom:1px solid #e5e7eb;padding:0 24px;display:flex;align-items:center;gap:14px}
+    header strong{font-size:18px}
+    .menu{display:none;background:none;color:#292334;font-size:20px;padding:5px}
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:55}
+    main{max-width:1060px;padding:30px 24px 60px}
+    h1{font-size:28px;margin:0 0 7px} h2{font-size:19px;margin:0 0 18px}
+    p{color:#746c7c;line-height:1.5;margin:0 0 24px}
+    .panel{background:white;border:1px solid #e8e3ed;border-radius:16px;padding:24px;margin-bottom:20px;box-shadow:0 8px 24px rgba(40,20,55,.05)}
+    .row{display:flex;align-items:end;gap:10px} .field{flex:1}
+    label{display:block;font-weight:700;font-size:13px;margin-bottom:7px}
+    input{width:100%;padding:12px;border:1px solid #dcd5e3;border-radius:9px;font:inherit}
+    button{border:0;border-radius:9px;padding:12px 16px;background:#6d28d9;color:white;font:inherit;font-weight:700;cursor:pointer}
+    button:hover{background:#5b21b6} button:disabled{opacity:.5;cursor:not-allowed}
+    button.secondary{background:#f1eafd;color:#5b21b6} button.secondary:hover{background:#e5d7fa}
+    .notice{background:#f1eafa;color:#4f3362;border-radius:9px;padding:12px 14px;margin:16px 0}
+    .notice.error{background:#fff0f0;color:#a32222} .hidden{display:none}
+    .role-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #eee8f3}
+    .role-item:last-child{border:0} .role-item p{margin:4px 0 0;font-size:13px} .role-item button{flex-shrink:0}
+    @media(max-width:900px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:none}.layout{margin-left:0}.menu{display:block}}
+    @media(max-width:480px){main{padding:24px 14px 48px}.panel{padding:18px}.row{align-items:stretch;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"><div class="brand"><i class="fas fa-handshake"></i>TokTok Admin</div><div class="nav-title">Menú</div><div class="nav-active"><i class="fas fa-users"></i>Socios</div></aside>
+  <div id="overlay" class="overlay hidden"></div>
+  <div class="layout">
+  <header><button type="button" class="menu" id="menu" aria-label="Abrir menú"><i class="fas fa-bars"></i></button><strong>Socios</strong></header>
+  <main>
+    <h1>Administración de socios</h1>
+    <p>Busca una cuenta registrada para asignar o retirar el rol de socio.</p>
+    <div id="status" class="notice" role="status">Conectando...</div>
+    <section class="panel">
+      <h2>Buscar usuario</h2>
+      <div class="row"><div class="field"><label for="phone">Número de teléfono</label><input id="phone" type="tel" autocomplete="off" placeholder="Número registrado"></div><button id="search" type="button">Buscar</button></div>
+      <div id="selected-user" class="notice">Busca un usuario por su número.</div>
+      <button id="assign-role" type="button" disabled>Asignar rol de socio</button>
+    </section>
+    <section class="panel"><h2>Socios y administradores</h2><div id="roles"></div></section>
+  </main>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    (() => {
+      const status = document.getElementById('status');
+      const phone = document.getElementById('phone');
+      const search = document.getElementById('search');
+      const selected = document.getElementById('selected-user');
+      const assign = document.getElementById('assign-role');
+      const roles = document.getElementById('roles');
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('overlay');
+      let selectedUser = null;
+      let searchVersion = 0;
+      document.getElementById('menu').addEventListener('click', () => {
+        sidebar.classList.add('open');
+        overlay.classList.remove('hidden');
+      });
+      overlay.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+        overlay.classList.add('hidden');
+      });
+
+      function message(text, error = false) {
+        status.textContent = text;
+        status.classList.toggle('error', error);
+        status.classList.remove('hidden');
+      }
+      function showError(error) {
+        console.error(error);
+        message(error.message || 'No se pudo completar la operación.', true);
+      }
+      if (!window.supabase) {
+        message('No se pudo cargar la conexión. Comprueba tu conexión e inténtalo de nuevo.', true);
+        search.disabled = true;
+        return;
+      }
+      const client = window.supabase.createClient(
+        'https://fmhjuisoibynjgfrqvgj.supabase.co',
+        'sb_publishable_M7yramCIWbPyxnH3xwJNEQ_p77ModBz',
+        {auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}
+      );
+      function element(tag, text, className) {
+        const node = document.createElement(tag);
+        if (text !== undefined) node.textContent = text;
+        if (className) node.className = className;
+        return node;
+      }
+      async function loadRoles() {
+        const list = [];
+        for (let start = 0; ; start += 500) {
+          const {data, error} = await client.from('socios_roles').select('user_id, role').order('user_id').range(start, start + 499);
+          if (error) throw error;
+          list.push(...data);
+          if (data.length < 500) break;
+        }
+        const profiles = new Map();
+        for (let start = 0; start < list.length; start += 100) {
+          const ids = list.slice(start, start + 100).map(role => role.user_id);
+          const {data, error} = await client.from('user_profiles').select('id, full_name, phone').in('id', ids);
+          if (error) throw error;
+          for (const profile of data) profiles.set(profile.id, profile);
+        }
+        roles.replaceChildren();
+        if (!list.length) roles.append(element('p', 'No hay roles asignados.'));
+        for (const role of list) {
+          const profile = profiles.get(role.user_id);
+          const row = element('div', undefined, 'role-item');
+          const details = element('div');
+          details.append(element('strong', profile?.full_name || 'Perfil no disponible'));
+          details.append(element('p', `${profile?.phone || 'Sin teléfono'} · ${role.role === 'superadmin' ? 'Superadministrador' : 'Socio'}`));
+          row.append(details);
+          if (role.role === 'socio') {
+            const button = element('button', 'Quitar rol', 'secondary');
+            button.type = 'button';
+            button.addEventListener('click', async () => {
+              if (!window.confirm(`¿Quitar el rol de socio a ${profile?.full_name || profile?.phone || 'este usuario'}?`)) return;
+              button.disabled = true;
+              try {
+                const {data, error} = await client.from('socios_roles').delete().eq('user_id', role.user_id).eq('role', 'socio').select('user_id');
+                if (error) throw error;
+                if (!data.length) throw new Error('No se pudo retirar el rol. Actualiza la lista.');
+              } catch (error) {
+                showError(error);
+                button.disabled = false;
+                return;
+              }
+              try {
+                await loadRoles();
+                message('Rol de socio retirado.');
+              } catch (error) {
+                console.error(error);
+                message('El rol se retiró, pero no se pudo refrescar la lista. Recarga la página.', true);
+              }
+            });
+            row.append(button);
+          }
+          roles.append(row);
+        }
+      }
+      phone.addEventListener('input', () => {
+        searchVersion++;
+        selectedUser = null;
+        selected.textContent = 'Busca un usuario por su número.';
+        assign.disabled = true;
+      });
+      search.addEventListener('click', async () => {
+        const number = phone.value.trim();
+        selectedUser = null;
+        assign.disabled = true;
+        if (!number) {
+          selected.textContent = 'Introduce un número.';
+          return;
+        }
+        const version = ++searchVersion;
+        search.disabled = true;
+        selected.textContent = 'Buscando...';
+        try {
+          const {data:users, error} = await client.from('user_profiles').select('id, full_name, phone').eq('phone', number).limit(2);
+          if (error) throw error;
+          if (version !== searchVersion) return;
+          if (users.length !== 1) {
+            selected.textContent = users.length ? 'Hay varias cuentas con ese número. Corrige el registro antes de continuar.' : 'No se encontró ese número.';
+            return;
+          }
+          selectedUser = users[0];
+          selected.textContent = `Usuario seleccionado: ${selectedUser.full_name || 'Usuario'} · ${selectedUser.phone}`;
+          assign.disabled = false;
+          status.classList.add('hidden');
+        } catch (error) {
+          if (version === searchVersion) {
+            selected.textContent = 'No se pudo buscar el usuario.';
+            showError(error);
+          }
+        } finally {
+          search.disabled = false;
+        }
+      });
+      assign.addEventListener('click', async () => {
+        if (!selectedUser) return;
+        const user = selectedUser;
+        assign.disabled = true;
+        try {
+          const {error} = await client.from('socios_roles').insert({user_id:user.id, role:'socio'});
+          if (error) {
+            if (error.code === '23505') throw new Error('Este usuario ya tiene un rol asignado.');
+            throw error;
+          }
+        } catch (error) {
+          showError(error);
+          assign.disabled = !selectedUser;
+          return;
+        }
+        try {
+          await loadRoles();
+          message('Rol de socio asignado correctamente.');
+        } catch (error) {
+          console.error(error);
+          message('El rol se asignó, pero no se pudo refrescar la lista. Recarga la página.', true);
+        } finally {
+          assign.disabled = !selectedUser;
+        }
+      });
+      loadRoles().then(() => status.classList.add('hidden')).catch(showError);
+    })();
+  </script>
+</body>
+</html>

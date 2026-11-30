@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Tienda - TokTok</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #f5a800; --primary-soft: #fff4cc; --primary-dark: #946400;
+            --side: #1f1a0d; --side-text: #cfc6a8; --bg: #f4f5f7; --line: #e5e7eb;
+            --ink: #1f2937; --muted: #6b7280; --danger: #dc2626; --ok: #059669;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: 'Inter', sans-serif; background: var(--bg); color: var(--ink); font-size: 14px; }
+        .hidden { display: none !important; }
+
+        /* Sidebar */
+        .sidebar { position: fixed; inset: 0 auto 0 0; width: 250px; background: var(--side); color: var(--side-text); display: flex; flex-direction: column; z-index: 60; transition: transform .25s; }
+        .brand { display: flex; align-items: center; gap: 10px; padding: 20px; font-size: 18px; font-weight: 700; color: #fff; border-bottom: 1px solid rgba(255,255,255,.08); }
+        .brand i { width: 36px; height: 36px; border-radius: 10px; background: var(--primary); color: #3a2a00; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+        .nav { padding: 14px 12px; flex: 1; }
+        .nav-title { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #8a8160; padding: 10px 12px 6px; }
+        .nav a { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 8px; color: var(--side-text); text-decoration: none; margin-bottom: 2px; cursor: pointer; font-weight: 500; border-left: 3px solid transparent; }
+        .nav a i { width: 18px; text-align: center; }
+        .nav a:hover { background: rgba(255,255,255,.06); color: #fff; }
+        .nav a.active { background: rgba(245,168,0,.14); color: var(--primary); border-left-color: var(--primary); }
+        .side-foot { padding: 14px 12px; border-top: 1px solid rgba(255,255,255,.08); }
+        .side-foot a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: var(--side-text); text-decoration: none; border-radius: 8px; }
+        .side-foot a:hover { background: rgba(255,255,255,.06); color: #fff; }
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 55; }
+
+        /* Layout */
+        .main { margin-left: 250px; min-height: 100vh; }
+        .topbar { position: sticky; top: 0; z-index: 40; background: #fff; border-bottom: 1px solid var(--line); height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
+        .topbar h1 { font-size: 18px; margin: 0; }
+        .menu-btn { display: none; background: none; border: 0; font-size: 20px; cursor: pointer; margin-right: 12px; color: var(--ink); }
+        .user-chip { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+        .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #3a2a00; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+        .content { padding: 24px; max-width: 1280px; }
+        .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+        .page-head h2 { margin: 0; font-size: 22px; }
+        .page-head p { margin: 4px 0 0; color: var(--muted); }
+
+        /* Components */
+        .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+        .card-head { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .card-head h3 { margin: 0; font-size: 15px; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 20px; }
+        .stat { padding: 18px; display: flex; align-items: center; gap: 14px; }
+        .stat .ico { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .stat .num { font-size: 22px; font-weight: 700; }
+        .stat .lbl { color: var(--muted); font-size: 12px; }
+        .i-yellow { background: var(--primary-soft); color: var(--primary-dark); }
+        .i-green { background: #d1fae5; color: var(--ok); }
+        .i-blue { background: #dbeafe; color: #2563eb; }
+        .i-red { background: #fee2e2; color: var(--danger); }
+        .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 8px; border: 1px solid transparent; font-weight: 600; font-size: 13px; cursor: pointer; font-family: inherit; }
+        .btn-primary { background: var(--primary); color: #3a2a00; }
+        .btn-primary:hover { background: #e09a00; }
+        .btn-light { background: #fff; border-color: var(--line); color: var(--ink); }
+        .btn-light:hover { background: #f9fafb; }
+        .btn-icon { width: 32px; height: 32px; padding: 0; justify-content: center; background: #f3f4f6; color: var(--muted); border-radius: 8px; }
+        .btn-icon:hover { background: var(--primary-soft); color: var(--primary-dark); }
+        .btn-icon.danger:hover { background: #fee2e2; color: var(--danger); }
+        .btn:disabled { opacity: .6; cursor: not-allowed; }
+
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 12px 20px; background: #fafafa; border-bottom: 1px solid var(--line); white-space: nowrap; }
+        td { padding: 12px 20px; border-bottom: 1px solid #f1f1f1; vertical-align: middle; }
+        tr:last-child td { border-bottom: 0; }
+        .empty { text-align: center; color: var(--muted); padding: 36px 20px; }
+        .actions { display: flex; gap: 6px; justify-content: flex-end; }
+        .thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; background: #f3f4f6; }
+        .prod-cell { display: flex; align-items: center; gap: 12px; }
+        .prod-cell small { color: var(--muted); display: block; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .b-ok { background: #d1fae5; color: #047857; }
+        .b-warn { background: #fef3c7; color: #b45309; }
+        .b-off { background: #fee2e2; color: #b91c1c; }
+        .b-gray { background: #f3f4f6; color: #4b5563; }
+
+        .toolbar { display: flex; gap: 10px; flex-wrap: wrap; }
+        .input, .select, .textarea { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px; font-family: inherit; background: #fff; }
+        .toolbar .input { width: 240px; }
+        .toolbar .select { width: 180px; }
+        .input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(245,168,0,.2); }
+        .field { margin-bottom: 14px; }
+        .field label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+        .field small { color: var(--muted); font-size: 12px; }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .switch { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
+
+        .modal { position: fixed; inset: 0; background: rgba(17,24,39,.55); z-index: 100; display: none; align-items: center; justify-content: center; padding: 16px; }
+        .modal.active { display: flex; }
+        .modal-box { background: #fff; border-radius: 14px; width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; }
+        .modal-head { padding: 18px 22px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+        .modal-head h3 { margin: 0; font-size: 17px; }
+        .modal-body { padding: 22px; }
+        .modal-foot { padding: 14px 22px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 10px; background: #fafafa; border-radius: 0 0 14px 14px; }
+        .close { background: none; border: 0; font-size: 18px; color: var(--muted); cursor: pointer; }
+
+        .toast { position: fixed; top: 20px; right: 20px; padding: 12px 20px; border-radius: 10px; color: #fff; font-weight: 500; z-index: 999; box-shadow: 0 6px 20px rgba(0,0,0,.2); }
+        .toast.ok { background: var(--ok); }
+        .toast.err { background: var(--danger); }
+        .list-low { list-style: none; margin: 0; padding: 0; }
+        .list-low li { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-bottom: 1px solid #f1f1f1; }
+        .list-low li:last-child { border-bottom: 0; }
+
+        @media (max-width: 900px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: none; }
+            .main { margin-left: 0; }
+            .menu-btn { display: block; }
+            .grid-2 { grid-template-columns: 1fr; }
+            .content { padding: 16px; }
+            .toolbar .input, .toolbar .select { width: 100%; }
+            .row-2 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <aside class="sidebar" id="sidebar">
+        <div class="brand"><i class="fas fa-store"></i> TokTok Admin</div>
+        <nav class="nav">
+            <div class="nav-title">Menú</div>
+            <a data-view="dashboard" class="active"><i class="fas fa-chart-pie"></i> Dashboard</a>
+            <a data-view="categorias"><i class="fas fa-tags"></i> Categorías</a>
+            <a data-view="productos"><i class="fas fa-box"></i> Productos</a>
+        </nav>
+    </aside>
+    <div class="overlay hidden" id="overlay"></div>
+
+    <div class="main">
+        <header class="topbar">
+            <div style="display:flex;align-items:center">
+                <button class="menu-btn" id="menu-btn" aria-label="Abrir menú"><i class="fas fa-bars"></i></button>
+                <h1 id="page-title">Dashboard</h1>
+            </div>
+            <div class="user-chip"><div class="avatar">A</div></div>
+        </header>
+
+        <main class="content">
+            <!-- DASHBOARD -->
+            <section id="view-dashboard">
+                <div class="page-head"><div><h2>Resumen</h2><p>Estado general de tu tienda.</p></div>
+                    <button class="btn btn-light" id="refresh"><i class="fas fa-rotate"></i> Actualizar</button></div>
+                <div class="stats">
+                    <div class="card stat"><div class="ico i-yellow"><i class="fas fa-box"></i></div><div><div class="num" id="st-products">0</div><div class="lbl">Productos</div></div></div>
+                    <div class="card stat"><div class="ico i-blue"><i class="fas fa-tags"></i></div><div><div class="num" id="st-categories">0</div><div class="lbl">Categorías</div></div></div>
+                    <div class="card stat"><div class="ico i-green"><i class="fas fa-coins"></i></div><div><div class="num" id="st-sales">Bs 0.00</div><div class="lbl">Ventas totales</div></div></div>
+                    <div class="card stat"><div class="ico i-red"><i class="fas fa-triangle-exclamation"></i></div><div><div class="num" id="st-low">0</div><div class="lbl">Stock bajo (≤ 5)</div></div></div>
+                </div>
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-head"><h3>Últimos pedidos</h3><span class="badge b-gray" id="st-orders">0 pedidos</span></div>
+                        <div class="table-wrap"><table>
+                            <thead><tr><th>Fecha</th><th>Detalle</th><th>Entrega</th><th style="text-align:right">Total</th></tr></thead>
+                            <tbody id="orders-body"></tbody>
+                        </table></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-head"><h3>Productos con poco stock</h3></div>
+                        <ul class="list-low" id="low-list"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CATEGORIAS -->
+            <section id="view-categorias" class="hidden">
+                <div class="page-head"><div><h2>Categorías</h2><p>Organiza los productos de la tienda.</p></div>
+                    <button class="btn btn-primary" id="new-category"><i class="fas fa-plus"></i> Nueva categoría</button></div>
+                <div class="card"><div class="table-wrap"><table>
+                    <thead><tr><th>Nombre</th><th>Productos</th><th>Creada</th><th></th></tr></thead>
+                    <tbody id="categories-body"></tbody>
+                </table></div></div>
+            </section>
+
+            <!-- PRODUCTOS -->
+            <section id="view-productos" class="hidden">
+                <div class="page-head"><div><h2>Productos</h2><p>Gestiona precios, stock e imágenes.</p></div>
+                    <button class="btn btn-primary" id="new-product"><i class="fas fa-plus"></i> Nuevo producto</button></div>
+                <div class="card">
+                    <div class="card-head">
+                        <div class="toolbar">
+                            <input class="input" id="p-search" placeholder="Buscar producto...">
+                            <select class="select" id="p-filter"><option value="all">Todas las categorías</option></select>
+                        </div>
+                        <span class="badge b-gray" id="p-count">0 productos</span>
+                    </div>
+                    <div class="table-wrap"><table>
+                        <thead><tr><th>Producto</th><th>Categoría</th><th>Precio</th><th>Stock</th><th>Estado</th><th></th></tr></thead>
+                        <tbody id="products-body"></tbody>
+                    </table></div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal categoría -->
+    <div class="modal" id="category-modal">
+        <form class="modal-box" id="category-form">
+            <div class="modal-head"><h3 id="category-title">Nueva categoría</h3><button type="button" class="close" data-close aria-label="Cerrar"><i class="fas fa-times"></i></button></div>
+            <div class="modal-body">
+                <div class="field"><label for="c-name">Nombre *</label><input class="input" id="c-name" maxlength="80" required></div>
+            </div>
+            <div class="modal-foot"><button type="button" class="btn btn-light" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Guardar</button></div>
+        </form>
+    </div>
+
+    <!-- Modal producto -->
+    <div class="modal" id="product-modal">
+        <form class="modal-box" id="product-form">
+            <div class="modal-head"><h3 id="product-title">Nuevo producto</h3><button type="button" class="close" data-close aria-label="Cerrar"><i class="fas fa-times"></i></button></div>
+            <div class="modal-body">
+                <div class="field"><label for="f-name">Nombre *</label><input class="input" id="f-name" maxlength="150" required></div>
+                <div class="field"><label for="f-category">Categoría</label><select class="select" id="f-category"></select></div>
+                <div class="field"><label for="f-desc">Descripción</label><textarea class="textarea" id="f-desc" rows="3"></textarea></div>
+                <div class="row-2">
+                    <div class="field"><label for="f-price">Precio (Bs) *</label><input class="input" id="f-price" type="number" min="0.01" step="0.01" required></div>
+                    <div class="field"><label for="f-stock">Stock *</label><input class="input" id="f-stock" type="number" min="0" step="1" required></div>
+                </div>
+                <div class="field"><label for="f-image">Imagen principal (URL)</label><input class="input" id="f-image" type="url" placeholder="https://..."></div>
+                <div class="field"><label for="f-images">Imágenes adicionales</label><textarea class="textarea" id="f-images" rows="2" placeholder="URLs separadas por coma"></textarea><small>La primera URL se usa como portada si no hay imagen principal.</small></div>
+                <label class="switch"><input type="checkbox" id="f-active" checked> Producto activo (visible en la tienda)</label>
+            </div>
+            <div class="modal-foot"><button type="button" class="btn btn-light" data-close>Cancelar</button><button class="btn btn-primary" type="submit">Guardar</button></div>
+        </form>
+    </div>
+
+    <!-- Modal confirmar -->
+    <div class="modal" id="confirm-modal">
+        <div class="modal-box" style="max-width:420px">
+            <div class="modal-head"><h3>Confirmar eliminación</h3><button type="button" class="close" data-close aria-label="Cerrar"><i class="fas fa-times"></i></button></div>
+            <div class="modal-body"><p id="confirm-text" style="margin:0"></p></div>
+            <div class="modal-foot"><button type="button" class="btn btn-light" data-close>Cancelar</button><button class="btn btn-primary" id="confirm-ok" style="background:var(--danger);color:#fff">Eliminar</button></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const sb = supabase.createClient('https://fmhjuisoibynjgfrqvgj.supabase.co', 'sb_publishable_M7yramCIWbPyxnH3xwJNEQ_p77ModBz', {
+            auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+        });
+
+        let categories = [], products = [], orders = [];
+        let editingCategory = null, editingProduct = null, pendingDelete = null;
+
+        const $ = id => document.getElementById(id);
+        const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        const money = n => 'Bs ' + Number(n || 0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+        const fmtDate = d => d ? new Date(d).toLocaleString('es-BO', { dateStyle: 'short', timeStyle: 'short' }) : '-';
+
+        function toast(msg, type = 'ok') {
+            document.querySelectorAll('.toast').forEach(t => t.remove());
+            const t = document.createElement('div');
+            t.className = 'toast ' + type;
+            t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => t.remove(), 4000);
+        }
+        function dbMessage(error) {
+            return error && (error.code === 'PGRST205' || error.code === '42P01')
+                ? 'Faltan las tablas de la tienda. Ejecuta tienda.sql en Supabase.'
+                : (error?.message || 'Error de base de datos');
+        }
+        const openModal = id => $(id).classList.add('active');
+        const closeModals = () => document.querySelectorAll('.modal').forEach(m => m.classList.remove('active'));
+
+        // Navegación
+        const titles = { dashboard: 'Dashboard', categorias: 'Categorías', productos: 'Productos' };
+        function showView(name) {
+            Object.keys(titles).forEach(v => $('view-' + v).classList.toggle('hidden', v !== name));
+            document.querySelectorAll('.nav a[data-view]').forEach(a => a.classList.toggle('active', a.dataset.view === name));
+            $('page-title').textContent = titles[name];
+            closeSidebar();
+        }
+        const openSidebar = () => { $('sidebar').classList.add('open'); $('overlay').classList.remove('hidden'); };
+        function closeSidebar() { $('sidebar').classList.remove('open'); $('overlay').classList.add('hidden'); }
+
+        // Datos
+        async function loadData() {
+            const [cats, prods, ords] = await Promise.all([
+                sb.from('product_categories').select('*').order('name'),
+                sb.from('products').select('*').order('created_at', { ascending: false }),
+                sb.from('transacciones').select('id, monto, descripcion, metadata, creado_en')
+                    .filter('metadata->>source', 'eq', 'store').eq('estado', 'completado')
+                    .order('creado_en', { ascending: false }).limit(1000)
+            ]);
+            const failed = cats.error || prods.error || ords.error;
+            if (failed) throw failed;
+            categories = cats.data; products = prods.data; orders = ords.data;
+            renderAll();
+        }
+        function renderAll() { renderDashboard(); renderCategories(); renderProducts(); fillCategorySelects(); }
+
+        const categoryName = id => categories.find(c => c.id === id)?.name || 'Sin categoría';
+
+        function renderDashboard() {
+            $('st-products').textContent = products.length;
+            $('st-categories').textContent = categories.length;
+            $('st-sales').textContent = money(orders.reduce((s, o) => s + Number(o.monto), 0));
+            const low = products.filter(p => p.is_active && p.stock <= 5).sort((a, b) => a.stock - b.stock);
+            $('st-low').textContent = low.length;
+            $('st-orders').textContent = orders.length + ' pedidos';
+
+            $('orders-body').innerHTML = orders.slice(0, 8).map(o => {
+                const items = (o.metadata?.items || []).map(i => `${i.quantity} × ${esc(i.name)}`).join(', ') || esc(o.descripcion);
+                return `<tr><td>${fmtDate(o.creado_en)}</td><td>${items}</td><td>${esc(o.metadata?.delivery?.address || '-')}</td><td style="text-align:right"><b>${money(o.monto)}</b></td></tr>`;
+            }).join('') || '<tr><td colspan="4" class="empty">Aún no hay pedidos.</td></tr>';
+
+            $('low-list').innerHTML = low.slice(0, 8).map(p =>
+                `<li><span>${esc(p.name)}</span><span class="badge ${p.stock === 0 ? 'b-off' : 'b-warn'}">${p.stock} uds</span></li>`
+            ).join('') || '<li class="empty" style="display:block">Todo el stock está en orden.</li>';
+        }
+
+        function renderCategories() {
+            $('categories-body').innerHTML = categories.map(c => {
+                const count = products.filter(p => p.category_id === c.id).length;
+                return `<tr><td><b>${esc(c.name)}</b></td><td><span class="badge b-gray">${count}</span></td><td>${fmtDate(c.created_at)}</td>
+                    <td><div class="actions">
+                        <button class="btn btn-icon" data-act="edit-cat" data-id="${esc(c.id)}" aria-label="Editar"><i class="fas fa-pen"></i></button>
+                        <button class="btn btn-icon danger" data-act="del-cat" data-id="${esc(c.id)}" aria-label="Eliminar"><i class="fas fa-trash"></i></button>
+                    </div></td></tr>`;
+            }).join('') || '<tr><td colspan="4" class="empty">No hay categorías. Crea la primera.</td></tr>';
+        }
+
+        function fillCategorySelects() {
+            const filter = $('p-filter'), current = filter.value || 'all';
+            filter.innerHTML = '<option value="all">Todas las categorías</option>' + categories.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+            filter.value = categories.some(c => c.id === current) ? current : 'all';
+            $('f-category').innerHTML = '<option value="">Sin categoría</option>' + categories.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+        }
+
+        function renderProducts() {
+            const term = $('p-search').value.trim().toLowerCase(), cat = $('p-filter').value;
+            const list = products.filter(p => (cat === 'all' || p.category_id === cat) &&
+                `${p.name} ${p.description || ''}`.toLowerCase().includes(term));
+            $('p-count').textContent = list.length + ' productos';
+            $('products-body').innerHTML = list.map(p => {
+                const img = (p.image_url || (p.images_urls || '').split(',')[0] || '').trim();
+                const stockCls = p.stock === 0 ? 'b-off' : p.stock <= 5 ? 'b-warn' : 'b-ok';
+                return `<tr>
+                    <td><div class="prod-cell">${img ? `<img class="thumb" src="${esc(img)}" alt="">` : '<div class="thumb"></div>'}
+                        <div><b>${esc(p.name)}</b><small>${esc(p.description || 'Sin descripción')}</small></div></div></td>
+                    <td>${esc(categoryName(p.category_id))}</td>
+                    <td><b>${money(p.price)}</b></td>
+                    <td><span class="badge ${stockCls}">${p.stock}</span></td>
+                    <td><span class="badge ${p.is_active ? 'b-ok' : 'b-gray'}">${p.is_active ? 'Activo' : 'Oculto'}</span></td>
+                    <td><div class="actions">
+                        <button class="btn btn-icon" data-act="toggle-prod" data-id="${esc(p.id)}" aria-label="Mostrar u ocultar"><i class="fas ${p.is_active ? 'fa-eye-slash' : 'fa-eye'}"></i></button>
+                        <button class="btn btn-icon" data-act="edit-prod" data-id="${esc(p.id)}" aria-label="Editar"><i class="fas fa-pen"></i></button>
+                        <button class="btn btn-icon danger" data-act="del-prod" data-id="${esc(p.id)}" aria-label="Eliminar"><i class="fas fa-trash"></i></button>
+                    </div></td></tr>`;
+            }).join('') || '<tr><td colspan="6" class="empty">No se encontraron productos.</td></tr>';
+        }
+
+        // Categorías
+        function openCategory(cat) {
+            editingCategory = cat || null;
+            $('category-title').textContent = cat ? 'Editar categoría' : 'Nueva categoría';
+            $('c-name').value = cat ? cat.name : '';
+            openModal('category-modal');
+            $('c-name').focus();
+        }
+        $('category-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const name = $('c-name').value.trim();
+            if (!name) return;
+            const btn = e.submitter; btn.disabled = true;
+            const { error } = editingCategory
+                ? await sb.from('product_categories').update({ name }).eq('id', editingCategory.id)
+                : await sb.from('product_categories').insert([{ name }]);
+            btn.disabled = false;
+            if (error) return toast(error.code === '23505' ? 'Ya existe una categoría con ese nombre.' : dbMessage(error), 'err');
+            closeModals(); toast('Categoría guardada');
+            await refresh();
+        });
+
+        // Productos
+        function openProduct(p) {
+            editingProduct = p || null;
+            $('product-title').textContent = p ? 'Editar producto' : 'Nuevo producto';
+            $('f-name').value = p?.name || '';
+            $('f-category').value = p?.category_id || '';
+            $('f-desc').value = p?.description || '';
+            $('f-price').value = p?.price ?? '';
+            $('f-stock').value = p?.stock ?? 0;
+            $('f-image').value = p?.image_url || '';
+            $('f-images').value = p?.images_urls || '';
+            $('f-active').checked = p ? p.is_active : true;
+            openModal('product-modal');
+            $('f-name').focus();
+        }
+        $('product-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const price = Number($('f-price').value), stock = Number($('f-stock').value);
+            if (!(price > 0) || !Number.isInteger(stock) || stock < 0) return toast('Revisa el precio y el stock.', 'err');
+            const payload = {
+                name: $('f-name').value.trim(),
+                category_id: $('f-category').value || null,
+                description: $('f-desc').value.trim() || null,
+                price, stock,
+                image_url: $('f-image').value.trim() || null,
+                images_urls: $('f-images').value.trim() || null,
+                is_active: $('f-active').checked,
+                updated_at: new Date().toISOString()
+            };
+            const btn = e.submitter; btn.disabled = true;
+            const { error } = editingProduct
+                ? await sb.from('products').update(payload).eq('id', editingProduct.id)
+                : await sb.from('products').insert([payload]);
+            btn.disabled = false;
+            if (error) return toast(dbMessage(error), 'err');
+            closeModals(); toast('Producto guardado');
+            await refresh();
+        });
+
+        // Eliminar
+        function askDelete(kind, item) {
+            pendingDelete = { kind, item };
+            $('confirm-text').textContent = kind === 'cat'
+                ? `¿Eliminar la categoría "${item.name}"? Sus productos quedarán sin categoría.`
+                : `¿Eliminar el producto "${item.name}"? Esta acción no se puede deshacer.`;
+            openModal('confirm-modal');
+        }
+        $('confirm-ok').addEventListener('click', async () => {
+            if (!pendingDelete) return;
+            const { kind, item } = pendingDelete;
+            const btn = $('confirm-ok'); btn.disabled = true;
+            const { error } = await sb.from(kind === 'cat' ? 'product_categories' : 'products').delete().eq('id', item.id);
+            btn.disabled = false;
+            if (error) return toast(dbMessage(error), 'err');
+            pendingDelete = null; closeModals(); toast('Eliminado correctamente');
+            await refresh();
+        });
+
+        async function refresh() {
+            try { await loadData(); } catch (error) { console.error(error); toast(dbMessage(error), 'err'); }
+        }
+
+        // Eventos
+        document.addEventListener('click', async e => {
+            const btn = e.target.closest('[data-act]');
+            if (btn) {
+                const id = btn.dataset.id;
+                if (btn.dataset.act === 'edit-cat') openCategory(categories.find(c => c.id === id));
+                if (btn.dataset.act === 'del-cat') askDelete('cat', categories.find(c => c.id === id));
+                if (btn.dataset.act === 'edit-prod') openProduct(products.find(p => p.id === id));
+                if (btn.dataset.act === 'del-prod') askDelete('prod', products.find(p => p.id === id));
+                if (btn.dataset.act === 'toggle-prod') {
+                    const p = products.find(x => x.id === id);
+                    const { error } = await sb.from('products').update({ is_active: !p.is_active, updated_at: new Date().toISOString() }).eq('id', id);
+                    if (error) return toast(dbMessage(error), 'err');
+                    await refresh();
+                }
+            }
+            if (e.target.closest('[data-close]') || e.target.classList.contains('modal')) closeModals();
+        });
+        document.querySelectorAll('.nav a[data-view]').forEach(a => a.addEventListener('click', () => showView(a.dataset.view)));
+        $('menu-btn').addEventListener('click', openSidebar);
+        $('overlay').addEventListener('click', closeSidebar);
+        $('refresh').addEventListener('click', refresh);
+        $('new-category').addEventListener('click', () => openCategory());
+        $('new-product').addEventListener('click', () => openProduct());
+        $('p-search').addEventListener('input', renderProducts);
+        $('p-filter').addEventListener('change', renderProducts);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
+
+        // Inicio
+        refresh();
+    </script>
+</body>
+</html>
