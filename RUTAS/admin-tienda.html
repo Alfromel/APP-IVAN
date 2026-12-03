@@ -219,6 +219,7 @@
             <div class="modal-body">
                 <div class="field"><label for="f-name">Nombre *</label><input class="input" id="f-name" maxlength="150" required></div>
                 <div class="field"><label for="f-category">Categoría</label><select class="select" id="f-category"></select></div>
+                <div class="field"><label for="f-super">Súper categoría *</label><select class="select" id="f-super" required><option value="">Selecciona...</option><option value="alto">El Alto</option><option value="upea">UPEA</option><option value="copacabana">Copacabana</option></select></div>
                 <div class="field"><label for="f-desc">Descripción</label><textarea class="textarea" id="f-desc" rows="3"></textarea></div>
                 <div class="row-2">
                     <div class="field"><label for="f-price">Precio (Bs) *</label><input class="input" id="f-price" type="number" min="0.01" step="0.01" required></div>
@@ -247,6 +248,10 @@
             auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
         });
 
+        const SUPER_RE = /^@@SC:(alto|upea|copacabana)@@/;
+        const SUPER_NAMES = { alto: 'El Alto', upea: 'UPEA', copacabana: 'Copacabana' };
+        const superOf = p => (SUPER_RE.exec(p.description || '') || [])[1] || '';
+        const plainDesc = p => (p.description || '').replace(SUPER_RE, '');
         let categories = [], products = [], orders = [];
         let editingCategory = null, editingProduct = null, pendingDelete = null;
 
@@ -339,14 +344,14 @@
         function renderProducts() {
             const term = $('p-search').value.trim().toLowerCase(), cat = $('p-filter').value;
             const list = products.filter(p => (cat === 'all' || p.category_id === cat) &&
-                `${p.name} ${p.description || ''}`.toLowerCase().includes(term));
+                `${p.name} ${plainDesc(p)} ${SUPER_NAMES[superOf(p)] || ''}`.toLowerCase().includes(term));
             $('p-count').textContent = list.length + ' productos';
             $('products-body').innerHTML = list.map(p => {
                 const img = (p.image_url || (p.images_urls || '').split(',')[0] || '').trim();
                 const stockCls = p.stock === 0 ? 'b-off' : p.stock <= 5 ? 'b-warn' : 'b-ok';
                 return `<tr>
                     <td><div class="prod-cell">${img ? `<img class="thumb" src="${esc(img)}" alt="">` : '<div class="thumb"></div>'}
-                        <div><b>${esc(p.name)}</b><small>${esc(p.description || 'Sin descripción')}</small></div></div></td>
+                        <div><b>${esc(p.name)}</b><small>${esc(SUPER_NAMES[superOf(p)] ? SUPER_NAMES[superOf(p)] + ' · ' : '')}${esc(plainDesc(p) || 'Sin descripción')}</small></div></div></td>
                     <td>${esc(categoryName(p.category_id))}</td>
                     <td><b>${money(p.price)}</b></td>
                     <td><span class="badge ${stockCls}">${p.stock}</span></td>
@@ -387,7 +392,8 @@
             $('product-title').textContent = p ? 'Editar producto' : 'Nuevo producto';
             $('f-name').value = p?.name || '';
             $('f-category').value = p?.category_id || '';
-            $('f-desc').value = p?.description || '';
+            $('f-desc').value = p ? plainDesc(p) : '';
+            $('f-super').value = p ? superOf(p) : '';
             $('f-price').value = p?.price ?? '';
             $('f-stock').value = p?.stock ?? 0;
             $('f-image').value = p?.image_url || '';
@@ -403,7 +409,7 @@
             const payload = {
                 name: $('f-name').value.trim(),
                 category_id: $('f-category').value || null,
-                description: $('f-desc').value.trim() || null,
+                description: ($('f-super').value ? `@@SC:${$('f-super').value}@@` : '') + $('f-desc').value.trim() || null,
                 price, stock,
                 image_url: $('f-image').value.trim() || null,
                 images_urls: $('f-images').value.trim() || null,
